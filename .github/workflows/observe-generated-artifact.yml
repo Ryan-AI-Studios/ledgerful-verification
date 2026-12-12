@@ -69,10 +69,13 @@ jobs:
           OBSERVER_PATH = ".github/workflows/observe-generated-artifact.yml"
           API = f"/repos/{REPOSITORY}"
           HOST = "api.github.com"
-          STORAGE_HOSTS = (
-              "productionresultssa1.blob.core.windows.net",
-              "productionresultssa2.blob.core.windows.net",
-          )
+          STORAGE_NAME = re.compile(r"productionresultssa[0-9]{1,5}\.blob\.core\.windows\.net")
+          PUBLIC_HEADERS = {
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2026-03-10",
+              "User-Agent": "ledgerful-generated-visibility",
+              "Cache-Control": "no-cache",
+          }
           STEPS = (
               "Write fixed generated receipt",
               "Upload fixed generated receipt",
@@ -164,13 +167,8 @@ jobs:
 
               def api(self, path, status, limit, code):
                   payload, headers, started, completed = self.request(
-                      HOST, path, {
-                          "Authorization": f"Bearer {self.token}",
-                          "Accept": "application/vnd.github+json",
-                          "X-GitHub-Api-Version": "2026-03-10",
-                          "User-Agent": "ledgerful-generated-visibility",
-                          "Cache-Control": "no-cache",
-                      }, status, limit, code,
+                      HOST, path, {**PUBLIC_HEADERS, "Authorization": f"Bearer {self.token}"},
+                      status, limit, code,
                   )
                   require(headers["date"] is not None and len(headers["date"]) == 1
                           and headers["age"] in (None, ["0"]), "clock")
@@ -194,7 +192,31 @@ jobs:
                   require(isinstance(value, dict), code)
                   return value, window
 
-              def download(self, path, limit, code):
+              def storage_hosts(self):
+                  code = "storage_inventory"
+                  payload, _, _, _ = self.request(HOST, "/meta", PUBLIC_HEADERS, 200, METADATA_MAX, code)
+
+                  def unique_object(items):
+                      result = dict(items)
+                      if len(result) != len(items):
+                          raise ValueError("duplicate JSON key")
+                      return result
+
+                  try:
+                      document = json.loads(payload, object_pairs_hook=unique_object)
+                  except (ValueError, RecursionError):
+                      raise Stop(code) from None
+                  require(isinstance(document, dict) and isinstance(document.get("domains"), dict), code)
+                  domains = document["domains"].get("actions")
+                  require(isinstance(domains, list) and 0 < len(domains) <= 4096 and all(
+                      isinstance(name, str) and 0 < len(name) <= 253
+                      and all("!" <= char <= "~" for char in name) for name in domains
+                  ) and len(domains) == len(set(domains)), code)
+                  hosts = frozenset(name for name in domains if STORAGE_NAME.fullmatch(name))
+                  require(hosts, code)
+                  return hosts
+
+              def download(self, path, limit, code, storage_hosts):
                   _, headers, redirect = self.api(path, 302, 0, code)
                   locations = headers["location"]
                   require(locations is not None and len(locations) == 1, "redirect")
@@ -202,7 +224,7 @@ jobs:
                   require(len(url) <= 8192 and not re.search(r"[\x00-\x20\x7f\\]", url), "redirect")
                   target = urlsplit(url)
                   storage_host = target.netloc
-                  require(target.scheme == "https" and storage_host in STORAGE_HOSTS
+                  require(target.scheme == "https" and storage_host in storage_hosts
                           and url.startswith(f"https://{storage_host}/")
                           and target.path.startswith("/") and not target.path.startswith("//")
                           and not target.fragment and bool(target.query), "redirect")
@@ -334,6 +356,7 @@ jobs:
 
 
           def observe(client, head, run_id, pause=time.sleep, clock=time.monotonic):
+              storage_hosts = client.storage_hosts()
               meta = client.metadata
               public_repo, _ = meta(API, "repository")
               repository(public_repo, "repository")
@@ -402,7 +425,7 @@ jobs:
               detail_path = f"{API}/actions/artifacts/{artifact_id}"
               direct, detail_at = meta(detail_path, "artifact_metadata")
               require(artifact(direct, run_id, head) == delivered, "artifact_metadata")
-              data, download_at = client.download(f"{detail_path}/zip", ARCHIVE_MAX, "archive_download")
+              data, download_at = client.download(f"{detail_path}/zip", ARCHIVE_MAX, "archive_download", storage_hosts)
               archive_receipt(data, size, digest)
 
               # Re-read the direct job first, immediately after interpreting the ZIP.
@@ -443,7 +466,7 @@ jobs:
               # Job completion can precede run finalization. The latest run and exact
               # attempt must still bind the same attempt and may only be finishing it.
               runs(("in_progress", "completed"))
-              logs, log_at = client.download(f"{job_path}/logs", LOG_MAX, "job_log")
+              logs, log_at = client.download(f"{job_path}/logs", LOG_MAX, "job_log", storage_hosts)
               control_guard(terminal_list_at, log_at)
               observed_marker = marker(logs, artifact_id, digest, end[3])
 
