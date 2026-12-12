@@ -69,7 +69,10 @@ jobs:
           OBSERVER_PATH = ".github/workflows/observe-generated-artifact.yml"
           API = f"/repos/{REPOSITORY}"
           HOST = "api.github.com"
-          STORAGE = "productionresultssa2.blob.core.windows.net"
+          STORAGE_HOSTS = (
+              "productionresultssa1.blob.core.windows.net",
+              "productionresultssa2.blob.core.windows.net",
+          )
           STEPS = (
               "Write fixed generated receipt",
               "Upload fixed generated receipt",
@@ -198,11 +201,13 @@ jobs:
                   url = locations[0]
                   require(len(url) <= 8192 and not re.search(r"[\x00-\x20\x7f\\]", url), "redirect")
                   target = urlsplit(url)
-                  require(target.scheme == "https" and target.netloc == STORAGE and url.startswith(f"https://{STORAGE}/")
+                  storage_host = target.netloc
+                  require(target.scheme == "https" and storage_host in STORAGE_HOSTS
+                          and url.startswith(f"https://{storage_host}/")
                           and target.path.startswith("/") and not target.path.startswith("//")
                           and not target.fragment and bool(target.query), "redirect")
                   data, _, _, end = self.request(
-                      STORAGE, f"{target.path}?{target.query}", {}, 200, limit, code,
+                      storage_host, f"{target.path}?{target.query}", {}, 200, limit, code,
                   )
                   return data, Window(redirect.started, end, redirect.date)
 
