@@ -88,6 +88,7 @@ jobs:
           LOG_MAX = 512 * 1024
           METADATA_MAX = 512 * 1024
           TIMEOUT = 10
+          TERMINAL_SETTLE_SECONDS = 30
           # The Date header has one-second precision. Bound its skew and allow more
           # than that bound when comparing a local instant to a provider timestamp.
           DATE_SKEW = timedelta(seconds=5)
@@ -272,7 +273,7 @@ jobs:
               return start, end
 
 
-          def job_snapshot(row, completed, code):
+          def job_snapshot(row, completed, code, *, terminal_transition=False):
               steps = row.get("steps")
               require(isinstance(steps, list) and len(steps) <= 16, code)
               selected = [step for step in steps if step.get("name") in STEPS]
@@ -285,18 +286,33 @@ jobs:
               start = iso(row.get("started_at"), code)
               require(start <= write[0] <= write[1] <= upload[0] <= upload[1]
                       <= mark[0] <= mark[1] <= hold_start, code)
-              if completed:
+              def unfinished(value):
+                  return (value.get("status") == "in_progress"
+                          and "conclusion" in value and value["conclusion"] is None
+                          and "completed_at" in value and value["completed_at"] is None)
+
+              hold_end = end = None
+              if completed or (terminal_transition and hold.get("status") == "completed"):
                   _, hold_end = step_times(hold, code)
+                  require(hold_start + timedelta(seconds=359) <= hold_end, code)
+              else:
+                  require(unfinished(hold), code)
+              if completed:
                   end = iso(row.get("completed_at"), code)
                   require(row.get("status") == "completed" and row.get("conclusion") == "success"
-                          and hold_start + timedelta(seconds=359) <= hold_end <= end, code)
+                          and hold_end <= end, code)
               else:
-                  require(row.get("status") == hold.get("status") == "in_progress" and all(
-                      "conclusion" in item and item["conclusion"] is None
-                      and "completed_at" in item and item["completed_at"] is None for item in (row, hold)
-                  ), code)
-                  end = None
-              return start, write, upload, mark, hold_start, tuple(numbers), end
+                  require(unfinished(row), code)
+              return start, write, upload, mark, hold_start, tuple(numbers), hold_end, end
+
+
+          def terminal_snapshot(row, active, window):
+              code = "terminal_job"
+              snapshot = job_snapshot(row, row.get("status") == "completed", code, terminal_transition=True)
+              require(snapshot[:-2] == active[:-2], code)
+              latest_timestamp = window.date + timedelta(seconds=1)
+              require(all(value is None or value <= latest_timestamp for value in snapshot[-2:]), "chronology")
+              return snapshot
 
 
           def artifact(row, run_id, head):
@@ -444,25 +460,41 @@ jobs:
                       and upload_end + timedelta(seconds=1) < list_at.date
                       and active[0] <= created < list_at.date <= download_at.date < expires, "chronology")
 
-              while clock() < deadline:
+              hold_end = job_end = None
+              settling_until = deadline
+
+              def read_terminal(row, window):
+                  nonlocal hold_end, job_end
+                  job_binding(row, job_id, run_id, head, "job_identity")
+                  snapshot = terminal_snapshot(row, active, window)
+                  current_hold, current_end = snapshot[-2:]
+                  if current_hold is not None:
+                      require(hold_end in (None, current_hold), "terminal_job")
+                      hold_end = current_hold
+                  if current_end is not None:
+                      require(job_end in (None, current_end), "terminal_job")
+                      require(download_at.completed + ORDER_MARGIN < current_end
+                              and after_at.date + timedelta(seconds=1) < current_end, "chronology")
+                      job_end = current_end
+                  return snapshot
+
+              while clock() < settling_until:
                   terminal, terminal_at = meta(job_path, "terminal_job")
-                  job_binding(terminal, job_id, run_id, head, "job_identity")
-                  if terminal.get("status") == "completed":
-                      end = job_snapshot(terminal, True, "terminal_job")
-                      require(end[:-1] == active[:-1], "terminal_job")
-                      break
-                  require(job_snapshot(terminal, False, "terminal_job") == active, "terminal_job")
+                  end = read_terminal(terminal, terminal_at)
+                  if hold_end is not None:
+                      if settling_until == deadline:
+                          settling_until = min(deadline, clock() + TERMINAL_SETTLE_SECONDS)
+                      terminal_listed, terminal_list_at = listed()
+                      listed_end = read_terminal(terminal_listed, terminal_list_at)
+                      if end[-1] is not None and listed_end[-1] is not None:
+                          require(end == listed_end, "terminal_job")
+                          control_guard(after_at, terminal_at)
+                          control_guard(terminal_at, terminal_list_at)
+                          require(clock() < settling_until, "deadline")
+                          break
                   pause(2)
               else:
                   raise Stop("deadline")
-              terminal_listed, terminal_list_at = listed()
-              job_binding(terminal_listed, job_id, run_id, head, "job_identity")
-              require(job_snapshot(terminal_listed, True, "terminal_job") == end, "terminal_job")
-              control_guard(after_at, terminal_at)
-              control_guard(terminal_at, terminal_list_at)
-              require(download_at.completed + ORDER_MARGIN < end[-1]
-                      and after_at.date + timedelta(seconds=1) < end[-1]
-                      and end[-1] <= terminal_list_at.date + timedelta(seconds=1), "chronology")
               # Job completion can precede run finalization. The latest run and exact
               # attempt must still bind the same attempt and may only be finishing it.
               runs(("in_progress", "completed"))
