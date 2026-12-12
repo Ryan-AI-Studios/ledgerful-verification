@@ -56,6 +56,7 @@ jobs:
           import json
           import os
           import re
+          import socket
           import stat
           import time
           from urllib.parse import urlsplit
@@ -88,6 +89,8 @@ jobs:
           LOG_MAX = 512 * 1024
           METADATA_MAX = 512 * 1024
           TIMEOUT = 10
+          INVENTORY_BUDGET = 22
+          INVENTORY_RETRY_DELAY = 1
           TERMINAL_SETTLE_SECONDS = 30
           # The Date header has one-second precision. Bound its skew and allow more
           # than that bound when comparing a local instant to a provider timestamp.
@@ -140,28 +143,54 @@ jobs:
                           for key, value in vars(self).items()}
 
 
+          class InventoryRetry(Stop):
+              pass
+
+
           class Client:
               def __init__(self, token, connection=http.client.HTTPSConnection, now=utc):
                   self.token, self.connection, self.now = token, connection, now
 
-              def request(self, host, path, headers, expected, limit, code):
-                  connection = self.connection(host, timeout=TIMEOUT)
+              def request(self, host, path, headers, expected, limit, code, *, inventory_timeout=None):
+                  inventory = inventory_timeout is not None
+                  timeout = inventory_timeout if inventory else TIMEOUT
+                  connection = self.connection(host, timeout=timeout)
                   started = self.now()
                   started_monotonic = time.monotonic()
                   try:
                       connection.request("GET", path, headers=headers)
                       response = connection.getresponse()
+                      if inventory and response.status != expected:
+                          retry_after = response.headers.get_all("Retry-After")
+                          short_delay = retry_after in (["0"], ["1"])
+                          if (response.status in (502, 503, 504)
+                                  and (retry_after is None or short_delay)):
+                              raise InventoryRetry(f"storage_inventory_http_{response.status}")
+                          if response.status == 429:
+                              raise Stop("storage_inventory_rate_limit")
+                          raise Stop("storage_inventory_http")
                       require(response.status == expected, code)
                       body = response.read(limit + 1) if expected == 200 else b""
                       completed = self.now()
                       elapsed = time.monotonic() - started_monotonic
-                      require(len(body) <= limit and started <= completed and elapsed <= TIMEOUT, code)
+                      if inventory:
+                          require(len(body) <= limit, "storage_inventory_size")
+                          require(elapsed <= timeout, "storage_inventory_deadline")
+                      require(len(body) <= limit and started <= completed and elapsed <= timeout, code)
                       require(abs((completed - started).total_seconds() - elapsed) <= 1, "clock")
                       fields = {key.lower(): response.headers.get_all(key) for key in
                                 ("Date", "Location", "Link", "Content-Encoding", "Age")}
-                      require(fields["content-encoding"] in (None, ["identity"]), code)
+                      require(fields["content-encoding"] in (None, ["identity"]),
+                              "storage_inventory_encoding" if inventory else code)
                       return body, fields, started, completed
-                  except (OSError, http.client.HTTPException, ValueError):
+                  except (OSError, http.client.HTTPException, ValueError) as error:
+                      if inventory:
+                          transient = isinstance(error, (
+                              TimeoutError, ConnectionResetError, ConnectionAbortedError,
+                              BrokenPipeError, http.client.IncompleteRead,
+                          )) or (isinstance(error, socket.gaierror) and error.errno == socket.EAI_AGAIN)
+                          failure = InventoryRetry if transient else Stop
+                          raise failure("storage_inventory_transport") from None
                       raise Stop(code) from None
                   finally:
                       connection.close()
@@ -193,9 +222,25 @@ jobs:
                   require(isinstance(value, dict), code)
                   return value, window
 
-              def storage_hosts(self):
-                  code = "storage_inventory"
-                  payload, _, _, _ = self.request(HOST, "/meta", PUBLIC_HEADERS, 200, METADATA_MAX, code)
+              def storage_hosts(self, pause=time.sleep, clock=time.monotonic):
+                  deadline = clock() + INVENTORY_BUDGET
+
+                  def read_public_inventory():
+                      remaining = deadline - clock()
+                      require(remaining > 0, "storage_inventory_deadline")
+                      result = self.request(
+                          HOST, "/meta", PUBLIC_HEADERS, 200, METADATA_MAX,
+                          "storage_inventory_transport", inventory_timeout=min(TIMEOUT, remaining),
+                      )
+                      require(clock() <= deadline, "storage_inventory_deadline")
+                      return result[0]
+
+                  try:
+                      payload = read_public_inventory()
+                  except InventoryRetry:
+                      require(deadline - clock() > INVENTORY_RETRY_DELAY, "storage_inventory_deadline")
+                      pause(INVENTORY_RETRY_DELAY)
+                      payload = read_public_inventory()
 
                   def unique_object(items):
                       result = dict(items)
@@ -206,15 +251,16 @@ jobs:
                   try:
                       document = json.loads(payload, object_pairs_hook=unique_object)
                   except (ValueError, RecursionError):
-                      raise Stop(code) from None
-                  require(isinstance(document, dict) and isinstance(document.get("domains"), dict), code)
+                      raise Stop("storage_inventory_json") from None
+                  require(isinstance(document, dict) and isinstance(document.get("domains"), dict),
+                          "storage_inventory_schema")
                   domains = document["domains"].get("actions")
                   require(isinstance(domains, list) and 0 < len(domains) <= 4096 and all(
                       isinstance(name, str) and 0 < len(name) <= 253
                       and all("!" <= char <= "~" for char in name) for name in domains
-                  ) and len(domains) == len(set(domains)), code)
+                  ) and len(domains) == len(set(domains)), "storage_inventory_schema")
                   hosts = frozenset(name for name in domains if STORAGE_NAME.fullmatch(name))
-                  require(hosts, code)
+                  require(hosts, "storage_inventory_no_hosts")
                   return hosts
 
               def download(self, path, limit, code, storage_hosts):
