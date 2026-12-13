@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Ryan-AI-Studios/ledgerful
-          ref: 585a8cffd00faa020ae7e373746beea7bdcf5e5b
+          ref: 76aa3b6eb7f39217961c5cdba682126a6b64f3b8
           path: engine
           persist-credentials: false
           submodules: false
@@ -39,8 +39,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C engine rev-parse HEAD)" = 585a8cffd00faa020ae7e373746beea7bdcf5e5b
-          test "$(git -C engine rev-parse 'HEAD^{tree}')" = b72626da23055d9d94806b8eff45c5e808f54305
+          test "$(git -C engine rev-parse HEAD)" = 76aa3b6eb7f39217961c5cdba682126a6b64f3b8
+          test "$(git -C engine rev-parse 'HEAD^{tree}')" = 732ce9366f427502c1687357a3576b7d07d911a8
           test "$(git -C fixture rev-parse HEAD)" = b2ec44c2303ce09ed75536071325e60c42cd7b0c
           sudo apt-get update
           sudo apt-get install -y ripgrep
@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           echo '## 0678 public CLI replay' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Candidate: `585a8cffd00faa020ae7e373746beea7bdcf5e5b` (tree `b72626da23055d9d94806b8eff45c5e808f54305`)' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Candidate: `76aa3b6eb7f39217961c5cdba682126a6b64f3b8` (tree `732ce9366f427502c1687357a3576b7d07d911a8`)' >> "$GITHUB_STEP_SUMMARY"
           echo 'Fixture: `b2ec44c2303ce09ed75536071325e60c42cd7b0c`' >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           engine/target/debug/ledgerful --version | tee -a "$GITHUB_STEP_SUMMARY"
