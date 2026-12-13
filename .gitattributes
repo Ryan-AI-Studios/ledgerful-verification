@@ -1,0 +1,3 @@
+/.github/workflows/native-0549-linux-checkout.yml text eol=lf
+/assay/*.py text eol=lf
+/assay/payload/** -text
