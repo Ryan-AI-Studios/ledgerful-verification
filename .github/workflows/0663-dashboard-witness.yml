@@ -1,0 +1,60 @@
+name: Ledgerful 0663 released dashboard witness
+
+on:
+  push:
+    branches:
+      - 'proof/0663-dashboard-witness-diagnostic'
+
+permissions:
+  contents: read
+
+jobs:
+  witness:
+    if: >-
+      ${{ github.repository == 'Ryan-AI-Studios/ledgerful-verification'
+          && github.repository_id == '1493979590'
+          && github.event.repository.full_name == github.repository
+          && toJSON(github.event.repository.id) == '1493979590'
+          && toJSON(github.event.repository.private) == 'false'
+          && github.event_name == 'push'
+          && github.ref == 'refs/heads/proof/0663-dashboard-witness-diagnostic'
+          && github.event.ref == github.ref
+          && github.event.after == github.sha
+          && toJSON(github.event.created) == 'true'
+          && toJSON(github.event.deleted) == 'false'
+          && toJSON(github.event.forced) == 'false'
+          && github.run_attempt == '1' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+        working-directory: witness
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Ryan-AI-Studios/ledgerful-verification
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Provision pinned Chromium driver
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Witness the published release
+        id: witness
+        env:
+          DEBUG: ''
+          PWDEBUG: '0'
+        run: node dashboard-witness.mjs
+      - name: Retain redacted result
+        if: ${{ always() && (steps.witness.conclusion == 'success' || steps.witness.conclusion == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ledgerful-0663-dashboard-witness
+          path: ${{ runner.temp }}/ledgerful-0663-dashboard-witness.json
+          if-no-files-found: error
+          retention-days: 7
