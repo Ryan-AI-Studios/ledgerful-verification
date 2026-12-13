@@ -1,0 +1,29 @@
+name: Linux generated checkout assay
+
+on:
+  push:
+    branches:
+      - proof/0549-linux-generated-checkout
+
+permissions:
+  contents: read
+
+jobs:
+  materialize:
+    if: github.repository == 'Ryan-AI-Studios/ledgerful-verification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: assays/generated-linux-checkout
+      - name: Check generated materialization and cleanup
+        shell: bash
+        run: |
+          /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT}" RUNNER_OS="${RUNNER_OS}" \
+            RUNNER_ARCH="${RUNNER_ARCH}" RUNNER_TEMP="${RUNNER_TEMP}" \
+            ImageOS="${ImageOS}" ImageVersion="${ImageVersion}" \
+            /usr/bin/timeout --kill-after=5s 150s /usr/bin/python3.12 -I -B -S \
+            assays/generated-linux-checkout/run_checkout_assay.py

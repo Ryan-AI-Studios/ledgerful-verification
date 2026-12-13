@@ -1,0 +1,4 @@
+# Preserve the exact reviewed dependency and fixture bytes in checkouts.
+assays/generated-linux-checkout/generated_checkouts.py -text
+assays/generated-linux-checkout/material_custody.py -text whitespace=cr-at-eol
+assays/generated-linux-checkout/inputs/** -text
