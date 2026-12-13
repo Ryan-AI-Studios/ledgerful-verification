@@ -4,7 +4,10 @@ import { closeSync, openSync } from 'node:fs';
 import { lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { proveAutomaticLedger, watchAuthenticatedStatus } from './automatic-ledger-witness.mjs';
+import {
+  closeDashboardOnboarding, dashboardLedgerLink, proveAutomaticLedger,
+  watchAuthenticatedGet, watchAuthenticatedStatus,
+} from './automatic-ledger-witness.mjs';
 
 const release = {
   tag: 'v0.2.24',
@@ -249,11 +252,11 @@ function prompt(page) {
   return page.getByRole('heading', { name: 'Sign in', exact: true });
 }
 
-async function provePopulatedLedger(page, token) {
-  const ledgerLink = page.getByRole('navigation', { name: 'Main', exact: true })
-    .getByRole('link', { name: 'Ledger', exact: true });
+async function provePopulatedLedger(page, token, onboarding) {
+  const ledgerLink = dashboardLedgerLink(page);
   await page.getByRole('note').filter({ hasText: 'Demo repository.' }).waitFor({ state: 'visible' });
-  const response = responseFor(page, '/api/ledger');
+  await closeDashboardOnboarding(page, ledgerLink, onboarding, waits.browser);
+  const response = watchAuthenticatedGet(page, origin, '/api/ledger', token, waits.browser);
   await ledgerLink.click();
   const ledger = await response;
   expect(ledger.status() === 200);
@@ -268,7 +271,7 @@ async function provePopulatedLedger(page, token) {
   expect(!await prompt(page).isVisible());
 }
 
-async function proveManual(page, token) {
+async function proveManual(page, token, onboarding) {
   let exchanges = 0;
   page.on('request', (req) => {
     if (new URL(req.url()).pathname === '/api/session/exchange') exchanges++;
@@ -280,7 +283,7 @@ async function proveManual(page, token) {
   expect(await input.inputValue() === '');
   await input.fill(token);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await provePopulatedLedger(page, token);
+  await provePopulatedLedger(page, token, onboarding);
   expect(exchanges === 0);
 }
 
@@ -319,7 +322,7 @@ async function prepare() {
 
 const proofRepository = 'Ryan-AI-Studios/ledgerful-verification';
 const proofRepositoryId = 1493979590;
-const proofRef = 'refs/heads/proof/0663-dashboard-witness-click-readback';
+const proofRef = 'refs/heads/proof/0663-dashboard-witness-onboarding';
 
 function admittedProofRevision(runtime, event, head) {
   const revision = runtime.GITHUB_SHA;
@@ -450,7 +453,7 @@ async function witness() {
     });
     await proveAutomaticLedger({
       page, token: firstToken, statusPending, check, expect, prompt,
-      watchLedgerResponse: () => responseFor(page, '/api/ledger'),
+      watchLedgerResponse: () => watchAuthenticatedGet(page, origin, '/api/ledger', firstToken, waits.browser),
       observations, clickTimeout: waits.browser,
     });
     await check('automatic_reload_prompt', async () => {
@@ -486,7 +489,9 @@ async function witness() {
     await oldBearer.body?.cancel();
     await unauthenticatedApi();
   });
-  await check('plain_manual_recovery_loads_demo_ledger', () => newPage((page) => proveManual(page, plainToken)));
+  observations.plain_manual_onboarding = {};
+  await check('plain_manual_recovery_loads_demo_ledger', () =>
+    newPage((page) => proveManual(page, plainToken, observations.plain_manual_onboarding)));
   await check('stop_plain_launch', () => stop(plainPid, plain));
 
   let backgroundPid, backgroundToken;
@@ -506,7 +511,9 @@ async function witness() {
     await checkStartup(out, secret.path, backgroundToken, 'Starting ledgerful web in the background at ');
     await unauthenticatedApi();
   });
-  await check('background_manual_sign_in_loads_demo_ledger', () => newPage((page) => proveManual(page, backgroundToken)));
+  observations.background_manual_onboarding = {};
+  await check('background_manual_sign_in_loads_demo_ledger', () =>
+    newPage((page) => proveManual(page, backgroundToken, observations.background_manual_onboarding)));
   await check('stop_background_without_creating_handoff', async () => {
     await stop(backgroundPid);
     expect(!await exists(backgroundSink));
@@ -571,7 +578,7 @@ try {
     failed = true;
   }
   const pass = !failed && !controller.signal.aborted;
-  const result = { schemaVersion: 5, proofRevision, release, fixture, desktopViewport, checks, observations, result: pass ? 'pass' : 'fail' };
+  const result = { schemaVersion: 6, proofRevision, release, fixture, desktopViewport, checks, observations, result: pass ? 'pass' : 'fail' };
   // Never print exceptions, CLI output, browser logs or response bodies.
   try {
     await writeFile(receiptPath, JSON.stringify(result, null, 2) + '\n', { mode: 0o600, flag: 'wx' });

@@ -3,7 +3,7 @@ name: Ledgerful 0663 released dashboard witness
 on:
   push:
     branches:
-      - 'proof/0663-dashboard-witness-click-readback'
+      - 'proof/0663-dashboard-witness-onboarding'
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
           && toJSON(github.event.repository.id) == '1493979590'
           && toJSON(github.event.repository.private) == 'false'
           && github.event_name == 'push'
-          && github.ref == 'refs/heads/proof/0663-dashboard-witness-click-readback'
+          && github.ref == 'refs/heads/proof/0663-dashboard-witness-onboarding'
           && github.event.ref == github.ref
           && github.event.after == github.sha
           && toJSON(github.event.created) == 'true'

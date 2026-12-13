@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { proveAutomaticLedger, watchAuthenticatedStatus } from './automatic-ledger-witness.mjs';
+import {
+  classifyLedgerCenter, proveAutomaticLedger, watchAuthenticatedGet, watchAuthenticatedStatus,
+} from './automatic-ledger-witness.mjs';
 
 const token = 'synthetic-token';
 const authorization = 'Bearer ' + token;
@@ -35,11 +37,15 @@ function probe({
   linkVisible = true,
   trialError,
   clickError,
+  closeError,
+  onboardingStartsVisible = true,
+  afterHit = 'ledger',
   rowVisible = true,
 } = {}) {
   const checks = {};
   const observations = {};
   const events = [];
+  let onboardingVisible = onboardingStartsVisible;
   const assertVisible = (visible) => async (options) => {
     assert.deepEqual(options, { state: 'visible' });
     assert.ok(visible);
@@ -51,6 +57,26 @@ function probe({
     },
   });
   const page = {
+    locator: (selector) => {
+      assert.equal(selector, '[role="dialog"][aria-modal="true"][aria-labelledby="onboarding-title"]');
+      return {
+        isVisible: async () => onboardingVisible,
+        waitFor: async ({ state, timeout }) => {
+          assert.equal(timeout, 15_000);
+          assert.equal(onboardingVisible, state === 'visible');
+        },
+        getByRole: (role, options) => {
+          assert.equal(role, 'button');
+          assert.deepEqual(options, { name: 'Close onboarding', exact: true });
+          return { click: async (clickOptions) => {
+            assert.deepEqual(clickOptions, { timeout: 15_000 });
+            events.push('close');
+            if (closeError) throw closeError;
+            onboardingVisible = false;
+          } };
+        },
+      };
+    },
     getByRole: (role, options) => {
       if (role === 'note') return assertText('Demo repository.', bannerVisible);
       if (role === 'row') return assertText(summary, rowVisible);
@@ -61,6 +87,12 @@ function probe({
           assert.equal(linkRole, 'link');
           assert.deepEqual(linkOptions, { name: 'Ledger', exact: true });
           return {
+            evaluate: async (evaluate, selector, options) => {
+              assert.equal(evaluate, classifyLedgerCenter);
+              assert.match(selector, /onboarding-title/);
+              assert.deepEqual(options, { timeout: 15_000 });
+              return onboardingVisible ? 'onboarding' : afterHit;
+            },
             count: async () => locatorCount,
             isVisible: async () => {
               assert.equal(locatorCount, 1);
@@ -121,15 +153,21 @@ test('proves the status, banner, and ledger stages independently', async () => {
     automatic_status_authenticated_response: 'pass',
     automatic_status_demo_marker: 'pass',
     automatic_demo_banner: 'pass',
+    automatic_onboarding_close: 'pass',
     ...ledgerChecks,
   });
   assert.deepEqual(observations, {
+    onboarding: {
+      before: { onboarding: 'visible', hit: 'onboarding' },
+      after: { onboarding: 'hidden', hit: 'ledger' },
+      close: 'success',
+    },
     ledger_link_count: 'one',
     ledger_link_visibility: 'visible',
     ledger_link_actionability: 'ready',
     ledger_click_class: 'success',
   });
-  assert.deepEqual(events, ['trial', 'watch', 'click']);
+  assert.deepEqual(events, ['close', 'trial', 'watch', 'click']);
 });
 
 test('ignores anonymous and wrong-bearer status before the authenticated response', async () => {
@@ -162,8 +200,32 @@ test('a status response failure retains a separate ledger result and refuses the
   assert.deepEqual(checks, {
     automatic_status_authenticated_response: 'fail',
     automatic_demo_banner: 'pass',
+    automatic_onboarding_close: 'pass',
     ...ledgerChecks,
   });
+});
+
+test('Ledger response watcher binds origin, path, method and bearer', async () => {
+  const url = origin + '/api/ledger';
+  const ledger = response(entries, { url });
+  const replies = [
+    response(entries, { url: 'http://127.0.0.1:52002/api/ledger' }),
+    response(entries),
+    response(entries, { url, method: 'POST' }),
+    response(entries, { url, authorization: null }),
+    response(entries, { url, authorization: 'Bearer unrelated' }),
+    ledger,
+  ];
+  const page = {
+    waitForResponse: async (predicate, options) => {
+      assert.deepEqual(options, { timeout: 15_000 });
+      for (const reply of replies) {
+        if (await predicate(reply)) return reply;
+      }
+      assert.fail('No matching ledger response');
+    },
+  };
+  assert.equal(await watchAuthenticatedGet(page, origin, '/api/ledger', token, 15_000), ledger);
 });
 
 test('a wrong marker and missing banner still allow ledger diagnostics', async () => {
@@ -176,6 +238,7 @@ test('a wrong marker and missing banner still allow ledger diagnostics', async (
     automatic_status_authenticated_response: 'pass',
     automatic_status_demo_marker: 'fail',
     automatic_demo_banner: 'fail',
+    automatic_onboarding_close: 'pass',
     ...ledgerChecks,
   });
 });
@@ -215,7 +278,55 @@ test('classifies click observations without retaining errors or suppressing the 
       await run();
       assert.equal(checks.automatic_ledger_render, 'pass');
     }
-    assert.deepEqual(Object.values(observations), expected);
-    assert.deepEqual(events, ['trial', 'watch', 'click']);
+    const { onboarding, ...ledger } = observations;
+    assert.equal(onboarding.close, 'success');
+    assert.deepEqual(Object.values(ledger), expected);
+    assert.deepEqual(events, ['close', 'trial', 'watch', 'click']);
   }
+});
+
+test('missing onboarding, failed close, and continued obstruction do not certify Ledger', async () => {
+  for (const options of [
+    { onboardingStartsVisible: false },
+    { closeError: new Error('synthetic private detail') },
+    { afterHit: 'other_modal' },
+    { afterHit: 'synthetic private detail' },
+  ]) {
+    const { checks, observations, events, run } = probe(options);
+    await assert.rejects(run, /Witness check failed/);
+    assert.equal(checks.automatic_onboarding_close, 'fail');
+    assert.equal(checks.automatic_ledger_click, undefined);
+    assert.equal(events.includes('click'), false);
+    assert.ok(!JSON.stringify(observations).includes('synthetic private detail'));
+  }
+});
+
+test('center hit classification returns only fixed classes and handles descendants', () => {
+  const selector = '[aria-labelledby="onboarding-title"]';
+  const modal = {};
+  const child = {};
+  let bounds = { left: 100, top: 20, width: 40, height: 10 };
+  let hit;
+  const link = {
+    getBoundingClientRect: () => bounds,
+    contains: (element) => element === link || element === child,
+    ownerDocument: {
+      defaultView: { innerWidth: 1280, innerHeight: 720 },
+      elementFromPoint: (x, y) => {
+        assert.deepEqual([x, y], [120, 25]);
+        return hit;
+      },
+    },
+  };
+  for (const [candidate, expected] of [
+    [link, 'ledger'], [child, 'ledger'], [null, 'empty'],
+    [{ closest: (query) => query === selector ? modal : null }, 'onboarding'],
+    [{ closest: (query) => query === selector ? null : modal }, 'other_modal'],
+    [{ closest: () => null }, 'other'],
+  ]) {
+    hit = candidate;
+    assert.equal(classifyLedgerCenter(link, selector), expected);
+  }
+  bounds = { ...bounds, left: -50 };
+  assert.equal(classifyLedgerCenter(link, selector), 'outside');
 });
