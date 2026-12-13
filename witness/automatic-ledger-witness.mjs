@@ -11,7 +11,7 @@ export function watchAuthenticatedStatus(page, origin, token, timeout) {
 }
 
 export async function proveAutomaticLedger({
-  page, token, statusPending, check, expect, prompt, watchLedgerResponse,
+  page, token, statusPending, check, expect, prompt, watchLedgerResponse, observations, clickTimeout,
 }) {
   const authorization = 'Bearer ' + token;
   const dashboardChecks = await Promise.allSettled([
@@ -33,11 +33,25 @@ export async function proveAutomaticLedger({
 
   // Still attempt the ledger proof on this same authenticated page if the
   // status endpoint or banner failed. Both dashboard checks remain mandatory.
+  const ledgerLink = page.getByRole('navigation', { name: 'Main', exact: true })
+    .getByRole('link', { name: 'Ledger', exact: true });
+  const count = await ledgerLink.count().catch(() => null);
+  observations.ledger_link_count = count === null ? 'error' : count === 0 ? 'zero' : count === 1 ? 'one' : 'multiple';
+  observations.ledger_link_visibility = count !== 1
+    ? 'unreached'
+    : await ledgerLink.isVisible().then((visible) => visible ? 'visible' : 'hidden', () => 'error');
+  observations.ledger_link_actionability = await ledgerLink.click({ trial: true, timeout: clickTimeout })
+    .then(() => 'ready', clickFailure);
+
   const ledgerPending = watchLedgerResponse();
   await check('automatic_ledger_click', async () => {
-    const ledgerLink = page.getByRole('navigation', { name: 'Main', exact: true })
-      .getByRole('link', { name: 'Ledger', exact: true });
-    await ledgerLink.click();
+    try {
+      await ledgerLink.click({ timeout: clickTimeout });
+      observations.ledger_click_class = 'success';
+    } catch (error) {
+      observations.ledger_click_class = clickFailure(error);
+      throw new Error('Ledger click failed');
+    }
   });
   let ledger;
   await check('automatic_ledger_response', async () => {
@@ -59,4 +73,8 @@ export async function proveAutomaticLedger({
     expect(!await prompt(page).isVisible());
   });
   expect(dashboardChecks.every((result) => result.status === 'fulfilled'));
+}
+
+function clickFailure(error) {
+  return error?.name === 'TimeoutError' ? 'timeout' : 'other_error';
 }

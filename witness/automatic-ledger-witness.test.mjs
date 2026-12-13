@@ -31,10 +31,14 @@ function probe({
   statusPending = Promise.resolve(status),
   bannerVisible = true,
   ledger = response(entries),
-  clickWorks = true,
+  locatorCount = 1,
+  linkVisible = true,
+  trialError,
+  clickError,
   rowVisible = true,
 } = {}) {
   const checks = {};
+  const observations = {};
   const events = [];
   const assertVisible = (visible) => async (options) => {
     assert.deepEqual(options, { state: 'visible' });
@@ -57,9 +61,21 @@ function probe({
           assert.equal(linkRole, 'link');
           assert.deepEqual(linkOptions, { name: 'Ledger', exact: true });
           return {
-            click: async () => {
+            count: async () => locatorCount,
+            isVisible: async () => {
+              assert.equal(locatorCount, 1);
+              return linkVisible;
+            },
+            click: async (options) => {
+              if (options.trial) {
+                assert.deepEqual(options, { trial: true, timeout: 15_000 });
+                events.push('trial');
+                if (trialError) throw trialError;
+                return;
+              }
+              assert.deepEqual(options, { timeout: 15_000 });
               events.push('click');
-              assert.ok(clickWorks);
+              if (clickError) throw clickError;
             },
           };
         },
@@ -70,6 +86,8 @@ function probe({
     page,
     token,
     statusPending,
+    observations,
+    clickTimeout: 15_000,
     expect: assert.ok,
     prompt: () => ({ isVisible: async () => false }),
     check: async (name, action) => {
@@ -86,7 +104,7 @@ function probe({
       return Promise.resolve(ledger);
     },
   });
-  return { checks, events, run };
+  return { checks, observations, events, run };
 }
 
 const ledgerChecks = {
@@ -97,7 +115,7 @@ const ledgerChecks = {
 };
 
 test('proves the status, banner, and ledger stages independently', async () => {
-  const { checks, events, run } = probe();
+  const { checks, observations, events, run } = probe();
   await run();
   assert.deepEqual(checks, {
     automatic_status_authenticated_response: 'pass',
@@ -105,7 +123,13 @@ test('proves the status, banner, and ledger stages independently', async () => {
     automatic_demo_banner: 'pass',
     ...ledgerChecks,
   });
-  assert.deepEqual(events, ['watch', 'click']);
+  assert.deepEqual(observations, {
+    ledger_link_count: 'one',
+    ledger_link_visibility: 'visible',
+    ledger_link_actionability: 'ready',
+    ledger_click_class: 'success',
+  });
+  assert.deepEqual(events, ['trial', 'watch', 'click']);
 });
 
 test('ignores anonymous and wrong-bearer status before the authenticated response', async () => {
@@ -158,7 +182,7 @@ test('a wrong marker and missing banner still allow ledger diagnostics', async (
 
 test('ledger click, authenticated response, summary, and render have separate failures', async () => {
   const failures = [
-    [{ clickWorks: false }, 'automatic_ledger_click'],
+    [{ clickError: new Error('click failed') }, 'automatic_ledger_click'],
     [{ ledger: response(entries, { authorization: 'wrong' }) }, 'automatic_ledger_response'],
     [{ ledger: response(entries.slice(1)) }, 'automatic_ledger_summary'],
     [{ ledger: response([...entries.slice(1), entries[1]]) }, 'automatic_ledger_summary'],
@@ -171,5 +195,27 @@ test('ledger click, authenticated response, summary, and render have separate fa
     const reached = stages.slice(0, stages.indexOf(failedStage) + 1);
     assert.deepEqual(Object.keys(checks).filter((key) => key.startsWith('automatic_ledger_')), reached);
     assert.equal(checks[failedStage], 'fail');
+  }
+});
+
+test('classifies click observations without retaining errors or suppressing the real click', async () => {
+  const timeout = Object.assign(new Error('synthetic sensitive detail'), { name: 'TimeoutError' });
+  const other = new Error('synthetic sensitive detail');
+  const cases = [
+    [{ locatorCount: 0, trialError: timeout, clickError: timeout }, ['zero', 'unreached', 'timeout', 'timeout']],
+    [{ locatorCount: 2, trialError: other, clickError: other }, ['multiple', 'unreached', 'other_error', 'other_error']],
+    [{ linkVisible: false, trialError: timeout }, ['one', 'hidden', 'timeout', 'success']],
+  ];
+  for (const [options, expected] of cases) {
+    const { checks, observations, events, run } = probe(options);
+    if (options.clickError) {
+      await assert.rejects(run, /Witness check failed/);
+      assert.equal(checks.automatic_ledger_response, undefined);
+    } else {
+      await run();
+      assert.equal(checks.automatic_ledger_render, 'pass');
+    }
+    assert.deepEqual(Object.values(observations), expected);
+    assert.deepEqual(events, ['trial', 'watch', 'click']);
   }
 });

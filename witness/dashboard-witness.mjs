@@ -19,6 +19,7 @@ const release = {
 const fixture = 'published-v0.2.24-synthetic-invoice-service-demo';
 const origin = 'http://127.0.0.1:52001';
 const homePage = origin + '/';
+const desktopViewport = { width: 1280, height: 720 };
 const hexToken = /^[a-f0-9]{64}$/;
 const waits = { cli: 30_000, fixture: 180_000, ready: 20_000, browser: 15_000 };
 const hosted = process.platform === 'linux' && process.arch === 'x64'
@@ -30,6 +31,7 @@ if (!hosted) {
 }
 const receiptPath = join(process.env.RUNNER_TEMP, 'ledgerful-0663-dashboard-witness.json');
 const checks = {};
+const observations = {};
 const running = new Set();
 const controller = new AbortController();
 
@@ -229,7 +231,7 @@ function responseFor(page, path, method = 'GET') {
 }
 
 async function newPage(action) {
-  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const context = await browser.newContext({ serviceWorkers: 'block', viewport: desktopViewport });
   try {
     await context.route('**/*', (route) => {
       return new URL(route.request().url()).origin === origin ? route.continue() : route.abort();
@@ -317,7 +319,7 @@ async function prepare() {
 
 const proofRepository = 'Ryan-AI-Studios/ledgerful-verification';
 const proofRepositoryId = 1493979590;
-const proofRef = 'refs/heads/proof/0663-dashboard-witness-granular';
+const proofRef = 'refs/heads/proof/0663-dashboard-witness-click-readback';
 
 function admittedProofRevision(runtime, event, head) {
   const revision = runtime.GITHUB_SHA;
@@ -449,6 +451,7 @@ async function witness() {
     await proveAutomaticLedger({
       page, token: firstToken, statusPending, check, expect, prompt,
       watchLedgerResponse: () => responseFor(page, '/api/ledger'),
+      observations, clickTimeout: waits.browser,
     });
     await check('automatic_reload_prompt', async () => {
       // Reloading the actual ledger page discards the in-memory bearer.
@@ -568,7 +571,7 @@ try {
     failed = true;
   }
   const pass = !failed && !controller.signal.aborted;
-  const result = { schemaVersion: 4, proofRevision, release, fixture, checks, result: pass ? 'pass' : 'fail' };
+  const result = { schemaVersion: 5, proofRevision, release, fixture, desktopViewport, checks, observations, result: pass ? 'pass' : 'fail' };
   // Never print exceptions, CLI output, browser logs or response bodies.
   try {
     await writeFile(receiptPath, JSON.stringify(result, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
@@ -576,6 +579,6 @@ try {
     console.log('Could not write redacted witness receipt.');
     process.exitCode = 1;
   }
-  console.log(JSON.stringify({ checks, result: result.result }));
+  console.log(JSON.stringify({ checks, observations, result: result.result }));
   if (!pass) process.exitCode = 1;
 }
