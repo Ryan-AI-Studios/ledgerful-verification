@@ -1,0 +1,254 @@
+name: Engine ledger-stack public libtest proof
+on:
+  push:
+    branches:
+      - codex/ledger-stack-libtest-proof
+permissions: {}
+concurrency:
+  group: engine-ledger-stack-public-proof
+  cancel-in-progress: false
+jobs:
+  focused-libtest:
+    if: github.repository == 'Ryan-AI-Studios/ledgerful-verification' && github.repository_id == '1493979590' && github.repository_owner_id == '156494218' && toJSON(github.event.repository.private) == 'false' && github.event_name == 'push' && toJSON(github.event.created) == 'true' && toJSON(github.event.deleted) == 'false' && toJSON(github.event.forced) == 'false' && github.event.after == github.sha && github.run_attempt == 1 && github.ref == 'refs/heads/codex/ledger-stack-libtest-proof' && github.workflow_sha == github.sha
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: windows-2025
+            platform: Windows
+          - image: ubuntu-24.04
+            platform: Linux
+    steps:
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        id: toolchain
+        continue-on-error: true
+        with:
+          toolchain: 1.98.1
+      - name: Bind exact public source and run nine ledger-stack tests repeatedly
+        id: focused
+        shell: pwsh
+        env:
+          EXPECTED_RUNNER_OS: ${{ matrix.platform }}
+          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
+          CARGO_TERM_COLOR: never
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $runtime = Join-Path $env:RUNNER_TEMP 'engine-ledger-stack-public-proof-runtime'
+          $evidence = Join-Path $env:RUNNER_TEMP 'engine-ledger-stack-public-proof-evidence'
+          try {
+            New-Item -ItemType Directory -Path $runtime, $evidence | Out-Null
+          } catch {
+            throw 'Public proof scratch unavailable'
+          }
+          $targetDirectory = Join-Path $runtime 'target'
+          $cargoHome = Join-Path $runtime 'cargo-home'
+          $out = Join-Path $runtime 'temporary.stdout'
+          $err = Join-Path $runtime 'temporary.stderr'
+          $terminal = 'runner-context'
+          $harness = $null
+          $remote = 'https://github.com/Ryan-AI-Studios/Ledgerful.git'
+          $branch = 'codex/ledger-stack-fixture-isolation'
+          $base = '0c42d4a15ea83b6f52f08f71ec094c2afd83ee10'
+          $head = '54cc2ec590af22156e492c190e2f1da3588c50f8'
+          $tree = 'c58f7a381d825641d36de315b0cc48470578078f'
+          $testPath = 'tests/integration/cli_ledger_stack.rs'
+          $blob = '8114f30d30f41f9ac06945be0fa0a9bc4520e6c6'
+          try {
+            if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:RUNNER_ARCH -cne 'X64' -or
+                $env:RUNNER_OS -cne $env:EXPECTED_RUNNER_OS -or
+                $env:GITHUB_WORKFLOW_SHA -cne $env:GITHUB_SHA -or
+                $env:GITHUB_SHA -cnotmatch '^[a-f0-9]{40}$' -or
+                $env:GITHUB_RUN_ID -cnotmatch '^[0-9]{1,20}$' -or !$env:ImageOS -or !$env:ImageVersion -or
+                $env:GITHUB_WORKFLOW_REF -cne "$env:GITHUB_REPOSITORY/.github/workflows/engine-ledger-stack-public-libtest.yml@refs/heads/codex/ledger-stack-libtest-proof") {
+              throw 'Public hosted proof context required'
+            }
+            $event = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+            if ($event.created -isnot [bool] -or $event.created -ne $true -or
+                $event.deleted -isnot [bool] -or $event.deleted -ne $false -or
+                $event.forced -isnot [bool] -or $event.forced -ne $false -or
+                $event.after -cne $env:GITHUB_SHA -or $event.ref -cne $env:GITHUB_REF -or
+                $env:GITHUB_RUN_ATTEMPT -cne '1') { throw 'Initial branch push required' }
+            $terminal = 'toolchain'
+            if ($env:TOOLCHAIN_OUTCOME -cne 'success') { throw 'toolchain' }
+            $terminal = 'source-binding'
+            $git = (Get-Command git -CommandType Application -ErrorAction Stop | Select-Object -First 1).Path
+            if (![IO.Path]::IsPathFullyQualified($git)) { throw 'Native Git path is absent' }
+            $env:GIT_CONFIG_GLOBAL = if ($IsWindows) { 'NUL' } else { '/dev/null' }
+            $env:GIT_CONFIG_NOSYSTEM = '1'
+            $env:GIT_CONFIG_COUNT = '0'
+            $env:GIT_TERMINAL_PROMPT = '0'
+            $env:GCM_INTERACTIVE = 'Never'
+            $source = Join-Path $runtime 'source'
+            New-Item -ItemType Directory -Path $source, $targetDirectory, $cargoHome | Out-Null
+
+            function Invoke-ProofGit {
+              param([string[]] $GitArguments)
+              $lines = @(& $git -C $source -c credential.helper= -c core.autocrlf=false -c core.eol=lf -c http.followRedirects=false @GitArguments 2>$null)
+              $nativeExit = $global:LASTEXITCODE
+              if ($null -eq $nativeExit -or $nativeExit -ne 0) { throw "Fixed public source Git step failed ($($GitArguments[0]))" }
+              return $lines
+            }
+
+            function Assert-One {
+              param([object[]] $Lines, [string] $Expected)
+              if ($Lines.Count -ne 1 -or $Lines[0] -cne $Expected) { throw 'Exact Git source observation differs' }
+            }
+
+            $terminal = 'source-binding'
+            $null = Invoke-ProofGit -GitArguments @('init', '--quiet', '--object-format=sha1')
+            Assert-One @(Invoke-ProofGit -GitArguments @('ls-remote','--exit-code','--refs',$remote,"refs/heads/$branch")) "$head`trefs/heads/$branch"
+            $null = Invoke-ProofGit -GitArguments @('fetch','--quiet','--no-tags','--depth=2',$remote,$head)
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse','--verify','FETCH_HEAD')) $head
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-list','--parents','-n','1',$head)) "$head $base"
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse',"${head}^{tree}")) $tree
+            Assert-One @(Invoke-ProofGit -GitArguments @('diff','--name-only','--no-ext-diff','--no-renames',$base,$head,'--')) $testPath
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse',"${head}:$testPath")) $blob
+            $null = Invoke-ProofGit -GitArguments @('checkout','--quiet','--detach',$head)
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse','--verify','HEAD')) $head
+            Assert-One @(Invoke-ProofGit -GitArguments @('hash-object','--no-filters','--',$testPath)) $blob
+            if (@(Invoke-ProofGit -GitArguments @('status','--porcelain=v1','--untracked-files=all')).Count -ne 0) {
+              throw 'Initial public source checkout is dirty'
+            }
+            $terminal = 'source-binding'
+
+            $terminal = 'toolchain'
+            $cargoApp = Get-Command cargo -CommandType Application -ErrorAction Stop | Select-Object -First 1
+            if (![IO.Path]::IsPathFullyQualified($cargoApp.Path)) { throw 'Native Cargo path is absent' }
+            $cargo = $cargoApp.Path
+            $version = @(& $cargo '+1.98.1' '--version' 2>$null)
+            if ($LASTEXITCODE -ne 0 -or $version.Count -ne 1 -or $version[0] -cnotmatch '^cargo 1\.98\.1 \(') {
+              throw 'Exact proof Cargo release required'
+            }
+            $wanted = @('cli_ledger_stack::ledger_stack_empty_human_names_register_rule_and_validator',
+                        'cli_ledger_stack::ledger_stack_empty_json_envelope',
+                        'cli_ledger_stack::ledger_stack_help_names_sections_and_empty_next',
+                        'cli_ledger_stack::ledger_stack_populated_omits_next_keeps_mappings_honesty',
+                        'cli_ledger_stack::ledger_stack_json_enforcement_enabled_tracks_config',
+                        'cli_ledger_stack::ledger_stack_category_filter_drives_empty_and_next',
+                        'cli_ledger_stack::ledger_stack_populated_default_config_is_not_blocking',
+                        'cli_ledger_stack::ledger_stack_enforcement_on_observe_is_still_not_blocking',
+                        'cli_ledger_stack::ledger_stack_enforcement_on_and_gate_enforce_is_blocking')
+            $testArgs = @('+1.98.1','test','--locked','--package','ledgerful','--test','integration',
+                          '--all-features','--','--exact','--test-threads=4') + $wanted
+            function Invoke-ScrubbedCargo {
+              param([string[]] $Arguments)
+              $start = [Diagnostics.ProcessStartInfo]::new()
+              $start.FileName = $cargo
+              $start.WorkingDirectory = $source
+              $start.UseShellExecute = $false
+              $start.RedirectStandardOutput = $true
+              $start.RedirectStandardError = $true
+              foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
+              # These channels remain available to the parent for the receipt and upload.
+              foreach ($key in @($start.Environment.Keys)) {
+                if ($key -imatch '^(ACTIONS_|GITHUB_|GH_|GL_|CARGO_|RUSTC_WRAPPER$|RUSTC_WORKSPACE_WRAPPER$|RUSTFLAGS$|RUSTDOCFLAGS$|RUSTUP_TOOLCHAIN$|RUNNER_TRACKING_ID$)' -or
+                    $key -imatch '(^|_)(TOKEN|PASSWORD|SECRET|CREDENTIAL|API_KEY)(_|$)') {
+                  $null = $start.Environment.Remove($key)
+                }
+              }
+              $start.Environment['CARGO_HOME'] = $cargoHome
+              $start.Environment['CARGO_TARGET_DIR'] = $targetDirectory
+              $start.Environment['CARGO_TERM_COLOR'] = 'never'
+              $process = [Diagnostics.Process]::new()
+              $process.StartInfo = $start
+              $stdout = $null
+              $stderr = $null
+              try {
+                $stdout = [IO.File]::Create($out)
+                $stderr = [IO.File]::Create($err)
+                if (!$process.Start()) { throw 'cargo-start' }
+                $copyOut = $process.StandardOutput.BaseStream.CopyToAsync($stdout)
+                $copyErr = $process.StandardError.BaseStream.CopyToAsync($stderr)
+                $process.WaitForExit()
+                $null = $copyOut.GetAwaiter().GetResult()
+                $null = $copyErr.GetAwaiter().GetResult()
+                return $process.ExitCode
+              } finally {
+                if ($null -ne $stdout) { $stdout.Dispose() }
+                if ($null -ne $stderr) { $stderr.Dispose() }
+                $process.Dispose()
+              }
+            }
+            $harnessRuns = @()
+            foreach ($iteration in 1..3) {
+            $terminal = 'cargo-exit'
+            $cargoExit = Invoke-ScrubbedCargo $testArgs
+            if ($null -eq $cargoExit -or $cargoExit -ne 0) { throw 'cargo-exit' }
+            $terminal = 'stream-bounds'
+            $bytesOut = (Get-Item -LiteralPath $out).Length
+            $bytesErr = (Get-Item -LiteralPath $err).Length
+            if ($bytesOut -gt 2MB -or $bytesErr -gt 8MB) { throw 'Proof stream exceeds retained evidence limit' }
+            $terminal = 'harness-output'
+            $rows = @([IO.File]::ReadLines($out) | Where-Object { $_ -cmatch '^test \S+ \.\.\. ' })
+            $running = @([IO.File]::ReadLines($out) | Where-Object { $_ -cmatch '^running [0-9]+ tests?$' })
+            $footer = @([IO.File]::ReadLines($out) | Where-Object { $_ -cmatch '^test result: ' })
+            if ($rows.Count -ne 9 -or $running.Count -ne 1 -or $running[0] -cne 'running 9 tests' -or
+                $footer.Count -ne 1 -or
+                $footer[0] -cnotmatch '^test result: ok\. 9 passed; 0 failed; 0 ignored; 0 measured; [0-9]{1,10} filtered out; finished in [0-9]{1,10}\.[0-9]{1,6}s$') {
+              throw 'harness'
+            }
+            $allowlisted = @(foreach ($name in $wanted) {
+              $line = "test $name ... ok"
+              if (@($rows | Where-Object { $_ -ceq $line }).Count -ne 1) { throw 'case' }
+              $line
+            })
+            $harnessRuns += [ordered]@{ iteration = $iteration; banner = 'running 9 tests'; rows = $allowlisted; footer = $footer[0] }
+            }
+            $terminal = 'source-readback'
+            Assert-One @(Invoke-ProofGit -GitArguments @('ls-remote','--exit-code','--refs',$remote,"refs/heads/$branch")) "$head`trefs/heads/$branch"
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse','--verify','HEAD')) $head
+            if (@(Invoke-ProofGit -GitArguments @('status','--porcelain=v1','--untracked-files=all')).Count -ne 0) {
+              throw 'dirty-after'
+            }
+            $harness = $harnessRuns
+            $terminal = 'passed'
+          } catch {
+            # Report the fixed stage only, never an exception or native stream.
+            $harness = $null
+          } finally {
+            try {
+              foreach ($path in @($out, $err)) {
+                if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -ErrorAction Stop }
+              }
+            } catch {
+              if ($terminal -ceq 'passed') { $terminal = 'capture-cleanup' }
+              $harness = $null
+            }
+          }
+          $receipt = [ordered]@{
+            schema = 'ledgerful-engine-ledger-stack-public-libtest-v1'
+            result = if ($terminal -ceq 'passed') { 'PASS' } else { 'STOP' }
+            terminal = $terminal
+            source = [ordered]@{ repository = 'Ryan-AI-Studios/Ledgerful'; branch = $branch
+              head = $head; base = $base; tree = $tree; path = $testPath; blob = $blob }
+            proof = [ordered]@{ repository = $env:GITHUB_REPOSITORY; ref = 'refs/heads/codex/ledger-stack-libtest-proof'
+              workflow = '.github/workflows/engine-ledger-stack-public-libtest.yml'
+              platform = $env:EXPECTED_RUNNER_OS
+              run_id = if ($env:GITHUB_RUN_ID -cmatch '^[0-9]{1,20}$') { $env:GITHUB_RUN_ID } else { $null }
+              workflow_sha = if ($env:GITHUB_SHA -cmatch '^[a-f0-9]{40}$') { $env:GITHUB_SHA } else { $null }
+              attempt = 1 }
+          }
+          if ($terminal -ceq 'passed') {
+            $receipt['cargo_argv'] = $testArgs
+            $receipt['harness'] = $harness
+          }
+          $receiptPath = Join-Path $evidence 'receipt.json'
+          try {
+            $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $receiptPath -Encoding utf8NoBOM
+            $size = (Get-Item -LiteralPath $receiptPath).Length
+            if ($size -le 0 -or $size -gt 16KB) { throw 'receipt-size' }
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'evidence_ready=true' -Encoding utf8NoBOM
+          } catch {
+            throw 'Public proof receipt unavailable'
+          }
+          if ($receipt.result -cne 'PASS') { throw 'Public proof stopped; see enumerated receipt' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && steps.focused.outputs.evidence_ready == 'true'
+        with:
+          name: engine-ledger-stack-public-libtest-${{ matrix.platform }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/engine-ledger-stack-public-proof-evidence/receipt.json
+          if-no-files-found: error
+          retention-days: 30
