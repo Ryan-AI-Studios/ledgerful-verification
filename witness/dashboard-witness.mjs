@@ -4,6 +4,7 @@ import { closeSync, openSync } from 'node:fs';
 import { lstat, mkdir, mkdtemp, readFile, readdir, readlink, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { proveAutomaticLedger, watchAuthenticatedStatus } from './automatic-ledger-witness.mjs';
 
 const release = {
   tag: 'v0.2.24',
@@ -316,7 +317,7 @@ async function prepare() {
 
 const proofRepository = 'Ryan-AI-Studios/ledgerful-verification';
 const proofRepositoryId = 1493979590;
-const proofRef = 'refs/heads/proof/0663-dashboard-witness-diagnostic';
+const proofRef = 'refs/heads/proof/0663-dashboard-witness-granular';
 
 function admittedProofRevision(runtime, event, head) {
   const revision = runtime.GITHUB_SHA;
@@ -411,6 +412,8 @@ async function witness() {
     await unauthenticatedApi();
   });
   await check('automatic_browser_context', () => newPage(async (page) => {
+    // Start before navigation, but only accept the request carrying this session's bearer.
+    const statusPending = watchAuthenticatedStatus(page, origin, firstToken, 2 * waits.browser);
     const exchangeDeadline = performance.now() + waits.browser;
     const requestPending = page.waitForRequest((request) => {
       const url = new URL(request.url());
@@ -443,29 +446,9 @@ async function witness() {
     await check('automatic_fragment_cleanup', async () => {
       await page.waitForFunction(() => location.hash === '');
     });
-    let ledger;
-    await check('automatic_ledger_navigation_and_response', async () => {
-      const ledgerLink = page.getByRole('navigation', { name: 'Main', exact: true })
-        .getByRole('link', { name: 'Ledger', exact: true });
-      await page.getByRole('note').filter({ hasText: 'Demo repository.' }).waitFor({ state: 'visible' });
-      const response = responseFor(page, '/api/ledger');
-      await ledgerLink.click();
-      ledger = await response;
-    });
-    let entry;
-    await check('automatic_ledger_api', async () => {
-      expect(ledger.status() === 200);
-      expect(await ledger.request().headerValue('authorization') === 'Bearer ' + firstToken);
-      const entries = await ledger.json();
-      expect(Array.isArray(entries) && entries.length >= 5);
-      entry = entries.find((item) => typeof item.summary === 'string'
-        && item.summary.includes('fix rounding error in tax calculation'));
-      expect(typeof entry?.tx_id === 'string' && entry.tx_id.length > 0);
-    });
-    await check('automatic_ledger_render', async () => {
-      const row = page.getByRole('row').filter({ hasText: entry.summary });
-      await row.waitFor({ state: 'visible' });
-      expect(!await prompt(page).isVisible());
+    await proveAutomaticLedger({
+      page, token: firstToken, statusPending, check, expect, prompt,
+      watchLedgerResponse: () => responseFor(page, '/api/ledger'),
     });
     await check('automatic_reload_prompt', async () => {
       // Reloading the actual ledger page discards the in-memory bearer.
@@ -585,7 +568,7 @@ try {
     failed = true;
   }
   const pass = !failed && !controller.signal.aborted;
-  const result = { schemaVersion: 3, proofRevision, release, fixture, checks, result: pass ? 'pass' : 'fail' };
+  const result = { schemaVersion: 4, proofRevision, release, fixture, checks, result: pass ? 'pass' : 'fail' };
   // Never print exceptions, CLI output, browser logs or response bodies.
   try {
     await writeFile(receiptPath, JSON.stringify(result, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
