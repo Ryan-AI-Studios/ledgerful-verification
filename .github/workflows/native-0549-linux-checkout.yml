@@ -1,0 +1,182 @@
+name: Public native generated 0549 Linux checkout
+
+on:
+  push:
+    branches: [proof/0549-linux-public-native-issuer-diagnostic]
+
+permissions:
+  contents: read
+
+jobs:
+  native-checkout:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /README.md
+            /LICENSE
+            /.github/workflows/native-0549-linux-checkout.yml
+            /assay/
+      - name: Verify the exact checkout and observe the native trial
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          proof="$(mktemp -d "$RUNNER_TEMP/native-0549.XXXXXXXX")"
+          retention="$proof/raw-receipt.json"
+          diagnostic="$proof/raw-diagnostic.log"
+          summary="$proof/public-summary.json"
+          exec 3>&1
+          exec >"$diagnostic" 2>&1
+          trap 'printf "%s\n" "{\"schema\":\"0549-public-native-checkout-v1\",\"result\":\"preflight-or-trial-failed\"}" >&3' ERR
+          test "$GITHUB_SHA" = "$GITHUB_WORKFLOW_SHA"
+          test "$GITHUB_SHA" = "$(git --no-replace-objects rev-parse --verify HEAD)"
+          LEDGERFUL_0549_PROOF_TREE="$(git --no-replace-objects rev-parse --verify HEAD^{tree})"
+          export LEDGERFUL_0549_PROOF_TREE
+          git --no-replace-objects cat-file commit HEAD |
+            /usr/bin/python3.12 -I -B -S assay/closure.py --verify-commit "$LEDGERFUL_0549_PROOF_TREE"
+          git --no-replace-objects ls-tree -rz --full-tree HEAD |
+            /usr/bin/python3.12 -I -B -S assay/closure.py --verify-tree
+          git --no-replace-objects diff --exit-code --no-ext-diff --quiet HEAD --
+          test -z "$(git ls-files --others --exclude-standard)"
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          if [[ "${ImageOS:-}" != ubuntu24 || "${ImageVersion:-}" != 20261129.29.1 ]]; then
+            observed="${ImageVersion:-unknown}"
+            [[ "$observed" =~ ^[0-9]{8}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] || observed=unknown
+            printf '%s\n' '{"schema":"0549-public-native-checkout-v1","result":"image-gate-failed"}' >&3
+            exit 1
+          fi
+          /usr/bin/sha256sum --check --strict --quiet <<'RUNTIME'
+          e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f  /usr/bin/python3.12
+          08ca4d2ee4d8915e86f1faaa52603752507c57af1d16d451dec9992bc9b6d801  /usr/bin/git
+          5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f  /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+          755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a  /usr/lib/x86_64-linux-gnu/libc.so.6
+          072ae554df205fdea5da6491ad04d431253b6c311610a039a9293e8c3c50f717  /usr/lib/x86_64-linux-gnu/libexpat.so.1
+          5dcc4d25466e29ca390ed6fabb371c69b65dff6fa4e91c34561057a020d6994a  /usr/lib/x86_64-linux-gnu/libm.so.6
+          6075a70c30fd7216b9214ae50f2def0ce835092b034088ed9bd64c6a376c740f  /usr/lib/x86_64-linux-gnu/libpcre2-8.so.0
+          f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242  /usr/lib/x86_64-linux-gnu/libz.so.1
+          RUNTIME
+          printf '%s  %s\n' '42af51bf6a2f9c51afd620377276a4888894a41e142c71f6f232dde669e64df7' assay/public_summary.py | /usr/bin/sha256sum --check --strict --quiet
+          printf '%s  %s\n' '07f3a74406d12891309e967d55b9e9f4743beaaf1b06d7d7d6cd3ba048e291ef' assay/diagnostic.py | /usr/bin/sha256sum --check --strict --quiet
+          allowed=ImageOS,ImageVersion,RUNNER_ENVIRONMENT,RUNNER_OS,RUNNER_ARCH
+          allowed+=,GITHUB_REPOSITORY,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT,GITHUB_SHA,GITHUB_REF
+          allowed+=,GITHUB_EVENT_NAME,GITHUB_EVENT_PATH,GITHUB_WORKFLOW_SHA,GITHUB_WORKFLOW_REF
+          allowed+=,LEDGERFUL_0549_PROOF_TREE
+          if ! /usr/bin/sudo --non-interactive --preserve-env="$allowed" \
+            /usr/bin/python3.12 -I -B -S - "$GITHUB_WORKSPACE/assay" >"$retention" 2>>"$diagnostic" 3>&- <<'BOOTSTRAP'
+          import os
+          os.write(2, b"0549-stage:bootstrap-start\n")
+          from contextlib import ExitStack
+          from hashlib import sha256
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+
+          EXPECTED = {
+              "closure.py": "fc55de988fa94a0d2e5285cd55d49381fa03887b422683055f7e16a463150229",
+              "staging.py": "02bb1dd53c18c404abde37a881a3abc3ba007e1974737d238713d44040443702",
+              "trial.py": "5b8402fc93b170c6b059a765dbb0eb17d05735994f3d3e2ebb4d63f62f473747",
+          }
+          SNAPSHOT = Path("/run/ledgerful-0549-assay-controls")
+          PYTHON = "/usr/bin/python3.12"
+          MAX_CONTROL = 64 * 1024
+
+          def require(condition, reason):
+              if not condition:
+                  raise ValueError(reason)
+
+          def checked_control(directory, name, *, root_owned=False):
+              flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+              with os.fdopen(os.open(name, flags, dir_fd=directory), "rb") as stream:
+                  info = os.fstat(stream.fileno())
+                  require(stat.S_ISREG(info.st_mode) and 0 < info.st_size <= MAX_CONTROL,
+                          "invalid control file")
+                  if root_owned:
+                      require(info.st_uid == info.st_gid == 0 and info.st_nlink == 1
+                              and stat.S_IMODE(info.st_mode) == 0o400, "unsafe snapshot control mode")
+                  raw = stream.read(MAX_CONTROL + 1)
+              require(len(raw) == info.st_size and sha256(raw).hexdigest() == EXPECTED[name],
+                      "reviewed control digest differs")
+              return raw
+
+          def snapshot_controls(source):
+              directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+              with ExitStack() as held:
+                  def directory_fd(path, *, parent=None):
+                      fd = os.open(path, directory_flags, dir_fd=parent)
+                      held.callback(os.close, fd)
+                      return fd
+
+                  source_fd = directory_fd(source)
+                  files = {name: checked_control(source_fd, name) for name in EXPECTED}
+                  run_fd = directory_fd(SNAPSHOT.parent)
+                  run_info = os.fstat(run_fd)
+                  require(os.geteuid() == 0 and run_info.st_uid == run_info.st_gid == 0
+                          and not run_info.st_mode & 0o022, "unsafe control snapshot parent")
+                  os.umask(0o077)
+                  os.mkdir(SNAPSHOT.name, mode=0o700, dir_fd=run_fd)
+                  snapshot_fd = directory_fd(SNAPSHOT.name, parent=run_fd)
+                  snapshot_info = os.fstat(snapshot_fd)
+                  require(snapshot_info.st_uid == snapshot_info.st_gid == 0
+                          and stat.S_IMODE(snapshot_info.st_mode) == 0o700, "unsafe snapshot directory")
+                  flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
+                  for name, raw in files.items():
+                      with os.fdopen(os.open(name, flags, 0o400, dir_fd=snapshot_fd), "wb") as stream:
+                          stream.write(raw)
+                  require(set(os.listdir(snapshot_fd)) == EXPECTED.keys()
+                          and os.path.samestat(snapshot_info, SNAPSHOT.lstat()), "snapshot roster differs")
+                  return {name: sha256(checked_control(snapshot_fd, name, root_owned=True)).hexdigest()
+                          for name in EXPECTED}
+
+          try:
+              source = Path(sys.argv[1])
+              verified = snapshot_controls(source)
+              os.write(2, b"0549-stage:snapshot-verified\n")
+              os.write(2, b"0549-stage:pre-exec\n")
+              os.execv(PYTHON, [PYTHON, "-I", "-B", "-S", str(SNAPSHOT / "trial.py"),
+                                 "--payload", str(source / "payload"),
+                                 "--verified-control-digests", json.dumps(verified, sort_keys=True)])
+          except ValueError as error:
+              print(f"0549 control snapshot refused ({error})", file=sys.stderr)
+              raise SystemExit(1) from None
+          except OSError as error:
+              print(f"0549 control snapshot refused ({type(error).__name__})", file=sys.stderr)
+              raise SystemExit(1) from None
+          BOOTSTRAP
+          then
+            /usr/bin/python3.12 -I -B -S assay/diagnostic.py <"$diagnostic" >&3 2>/dev/null || printf '%s\n' '{"schema":"0549-public-native-diagnostic-v1","stage":"unknown"}' >&3
+            printf '%s\n' '{"schema":"0549-public-native-checkout-v1","result":"trial-failed"}' >&3
+            exit 1
+          fi
+          if ! /usr/bin/python3.12 -I -B -S assay/public_summary.py <"$retention" >"$summary" 2>>"$diagnostic" 3>&-; then
+            printf '%s\n' '{"schema":"0549-public-native-checkout-v1","result":"verification-failed"}' >&3
+            exit 1
+          fi
+          cat "$summary" >&3
+          printf 'receipt=%s\n' "$summary" >> "$GITHUB_OUTPUT"
+        id: trial
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-0549-linux-generated-checkout
+          path: ${{ steps.trial.outputs.receipt }}
+          if-no-files-found: error
+          retention-days: 7
