@@ -1,0 +1,100 @@
+name: Generated telemetry registry lock
+
+on:
+  push:
+    branches: [proof/telemetry-registry-lock-generation]
+
+permissions:
+  contents: read
+
+jobs:
+  generated-registry-lock:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DENO_NO_PACKAGE_JSON: "1"
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Bind the original public proof root
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          sha = os.environ["GITHUB_SHA"]
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+          if (event["before"], event["after"], event["ref"]) != (
+              "0" * 40, sha, "refs/heads/proof/telemetry-registry-lock-generation"
+          ):
+              raise SystemExit("Unexpected branch creation event")
+          head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          commit = subprocess.check_output(["git", "cat-file", "commit", head])
+          headers = commit.partition(b"\n\n")[0].splitlines()
+          if head != sha or any(line.startswith(b"parent ") for line in headers):
+              raise SystemExit("Expected the original root commit")
+          PY
+
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.3
+
+      - name: Materialize and independently verify a cold frozen lock
+        shell: bash
+        working-directory: fixture
+        run: |
+          test ! -e deno.lock
+          test ! -e node_modules
+          deno --version | grep -E '^deno 2\.9\.3( |$)'
+          export DENO_DIR
+          initial_cache="$(mktemp -d "$RUNNER_TEMP/telemetry-lock.XXXXXX")"
+          test -z "$(find "$initial_cache" -mindepth 1 -maxdepth 1 -print -quit)"
+          DENO_DIR="$initial_cache"
+          deno cache --frozen=false --config=deno.json --lock=deno.lock index.ts handler_test.ts
+
+          # Check official registry signatures and tarball bytes before any reuse.
+          output="$(mktemp -d "$RUNNER_TEMP/telemetry-artifact.XXXXXX")"
+          before="$(sha256sum deno.lock | cut -d ' ' -f 1)"
+          graph="$(mktemp "$RUNNER_TEMP/telemetry-graph.XXXXXX")"
+          deno info --json --frozen --config=deno.json --lock=deno.lock index.ts > "$graph"
+          test "$before" = "$(sha256sum deno.lock | cut -d ' ' -f 1)"
+          audited="$(mktemp -d "$RUNNER_TEMP/telemetry-audit.XXXXXX")/audited.json"
+          python3 -I -B ../verify-lock.py deno.lock "$graph" "$audited"
+
+          frozen_cache="$(mktemp -d "$RUNNER_TEMP/telemetry-frozen.XXXXXX")"
+          test "$initial_cache" != "$frozen_cache"
+          test -z "$(find "$frozen_cache" -mindepth 1 -maxdepth 1 -print -quit)"
+          DENO_DIR="$frozen_cache"
+          deno cache --frozen --config=deno.json --lock=deno.lock index.ts handler_test.ts
+          after="$(sha256sum deno.lock | cut -d ' ' -f 1)"
+          test "$before" = "$after"
+          test ! -e node_modules
+          python3 -I -B ../verify-lock.py --seal deno.lock "$graph" "$audited" "$output/lock-summary.json" \
+            "$initial_cache" "$frozen_cache" "$before" "$after"
+          install -m 0644 deno.lock "$output/deno.lock"
+          test "$after" = "$(sha256sum "$output/deno.lock" | cut -d ' ' -f 1)"
+          printf 'TELEMETRY_LOCK_ARTIFACT_DIR=%s\n' "$output" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generated-telemetry-deno-lock
+          path: |
+            ${{ env.TELEMETRY_LOCK_ARTIFACT_DIR }}/deno.lock
+            ${{ env.TELEMETRY_LOCK_ARTIFACT_DIR }}/lock-summary.json
+          if-no-files-found: error
+          retention-days: 14
