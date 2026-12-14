@@ -1,0 +1,68 @@
+name: Offline telemetry EZBR proof
+
+on:
+  push:
+    branches: [proof/telemetry-ezbr-offline]
+
+permissions:
+  contents: read
+
+jobs:
+  offline-ezbr:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Bind original proof root
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          branch = "refs/heads/proof/telemetry-ezbr-offline"
+          sha = os.environ["GITHUB_SHA"]
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+          expected = ("0" * 40, sha, branch, True, False, False, 1493979590, False)
+          observed = (event["before"], event["after"], event["ref"], event["created"],
+                      event["forced"], event["deleted"], event["repository"]["id"],
+                      event["repository"]["private"])
+          head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          commit = subprocess.check_output(["git", "cat-file", "commit", head])
+          header = commit.partition(b"\n\n")[0]
+          if observed != expected or head != sha or b"\nparent " in header:
+              raise SystemExit("Unexpected proof event, repository or Git root")
+          PY
+
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.3
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+
+      - name: Verify cold ESZIP repeatability, offline boot, and EZBR framing
+        id: proof
+        shell: bash
+        run: bash proof.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() && steps.proof.outputs.receipt != '' }}
+        with:
+          name: offline-telemetry-ezbr-receipt
+          path: ${{ steps.proof.outputs.receipt }}
+          if-no-files-found: error
+          retention-days: 7
