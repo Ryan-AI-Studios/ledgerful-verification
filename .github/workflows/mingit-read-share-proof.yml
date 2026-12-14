@@ -1,0 +1,52 @@
+name: Generated MinGit read sharing observation
+
+on:
+  push:
+    branches: [proof/0549-mingit-read-share]
+
+permissions:
+  contents: read
+
+jobs:
+  generated-mingit-read-share:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify reviewed root and observe MinGit read sharing
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $event = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+          if ($event.before -cne ('0' * 40) -or $event.after -cne $env:GITHUB_SHA -or
+              $event.ref -cne 'refs/heads/proof/0549-mingit-read-share') {
+            throw 'The original branch creation event does not match.'
+          }
+          $commit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $commit -cne $env:GITHUB_SHA) { throw 'Wrong checked-out proof root.' }
+          $record = git cat-file commit HEAD
+          if ($LASTEXITCODE -ne 0 -or ($record | Select-String '^parent ')) {
+            throw 'The reviewed proof commit must have no parent.'
+          }
+          $archive = Join-Path $env:RUNNER_TEMP 'MinGit-2.54.0-64-bit.zip'
+          Invoke-WebRequest -Uri 'https://github.com/git-for-windows/git/releases/download/v2.54.0.windows.1/MinGit-2.54.0-64-bit.zip' -OutFile $archive -TimeoutSec 60
+          $work = Join-Path $env:RUNNER_TEMP 'generated-mingit-share'
+          $receipt = Join-Path $env:RUNNER_TEMP 'generated-mingit-share.json'
+          & ./probe.ps1 -Archive $archive -Work $work -Receipt $receipt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generated-mingit-read-share
+          path: ${{ runner.temp }}/generated-mingit-share.json
+          if-no-files-found: error
+          retention-days: 14
