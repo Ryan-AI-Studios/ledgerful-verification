@@ -1,0 +1,74 @@
+name: Generated MinGit Job roster observation
+
+on:
+  push:
+    branches: [proof/0549-mingit-job-roster-observation]
+
+permissions:
+  contents: read
+
+jobs:
+  generated-mingit-debug-file-identity:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify reviewed root and observe original MinGit image handles
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $event = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
+          if ($event.before -cne ('0' * 40) -or $event.after -cne $env:GITHUB_SHA -or
+              $event.ref -cne 'refs/heads/proof/0549-mingit-job-roster-observation') {
+            throw 'The original branch creation event does not match.'
+          }
+          $commit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $commit -cne $env:GITHUB_SHA) { throw 'Wrong checked-out proof root.' }
+          $commitRecord = @(git cat-file commit HEAD)
+          if ($LASTEXITCODE -ne 0 -or $commitRecord.Count -lt 3 -or $commitRecord[0] -cnotmatch '^tree [0-9a-f]{40}$') {
+            throw 'The root commit header could not be verified.'
+          }
+          $atHeaderEnd = $false
+          foreach ($line in $commitRecord) {
+            if ($line.Length -eq 0) { $atHeaderEnd = $true; break }
+            if ($line.StartsWith('parent ', [StringComparison]::Ordinal)) { throw 'The reviewed proof must be parentless.' }
+          }
+          if (-not $atHeaderEnd) { throw 'The root commit header was incomplete.' }
+
+          $program = Join-Path $env:RUNNER_TEMP 'generated-mingit-event-observer.exe'
+          $object = Join-Path $env:RUNNER_TEMP 'generated-mingit-event-observer.obj'
+          $archive = Join-Path $env:RUNNER_TEMP 'MinGit-2.54.0-64-bit.zip'
+          if ($env:GITHUB_RUN_ID -cnotmatch '^[0-9]+$') { throw 'The hosted run identity is missing.' }
+          $work = Join-Path (Join-Path $env:LOCALAPPDATA 'Temp') "generated-mingit-event-files-$env:GITHUB_RUN_ID"
+          $receipt = Join-Path $env:RUNNER_TEMP 'generated-mingit-event-file-identity.json'
+          foreach ($output in @($program, $object, $archive, $work, $receipt)) {
+            if (Test-Path -LiteralPath $output) { throw 'A probe path already exists.' }
+          }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $toolchain = @(& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
+          if ($LASTEXITCODE -ne 0 -or $toolchain.Count -ne 1) { throw 'Expected a single hosted Visual C++ toolchain.' }
+          Import-Module (Join-Path $toolchain[0] 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $toolchain[0] -SkipAutomaticLocation -Arch amd64 -HostArch amd64
+          cl.exe /nologo /std:c++17 /EHsc /W4 /utf-8 /MT "/Fe$program" "/Fo$object" observe.cpp bcrypt.lib
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $program -PathType Leaf)) {
+            throw 'The hosted native observer did not compile.'
+          }
+          Invoke-WebRequest -Uri 'https://github.com/git-for-windows/git/releases/download/v2.54.0.windows.1/MinGit-2.54.0-64-bit.zip' -OutFile $archive -TimeoutSec 60
+          & ./probe.ps1 -Archive $archive -Work $work -Observer $program -Receipt $receipt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generated-mingit-event-file-identity
+          path: ${{ runner.temp }}/generated-mingit-event-file-identity.json
+          if-no-files-found: error
+          retention-days: 14
