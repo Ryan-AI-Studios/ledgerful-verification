@@ -51,7 +51,7 @@ function git(directory, ...args) {
 
 export async function proofRevision() {
   const repo = 'Ryan-AI-Studios/ledgerful-verification';
-  const ref = 'refs/heads/proof/829-live-dashboard-graph';
+  const ref = 'refs/heads/proof/829-live-dashboard-graph-v2';
   const env = process.env;
   const sha = env.GITHUB_SHA;
   const event = JSON.parse(await readFile(env.GITHUB_EVENT_PATH, 'utf8'));

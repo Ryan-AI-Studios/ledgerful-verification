@@ -3,7 +3,7 @@ name: Ledgerful Engine 829 live Graph witness
 on:
   push:
     branches:
-      - 'proof/829-live-dashboard-graph'
+      - 'proof/829-live-dashboard-graph-v2'
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
           && toJSON(github.event.repository.id) == '1493979590'
           && toJSON(github.event.repository.private) == 'false'
           && github.event_name == 'push'
-          && github.ref == 'refs/heads/proof/829-live-dashboard-graph'
+          && github.ref == 'refs/heads/proof/829-live-dashboard-graph-v2'
           && github.event.ref == github.ref
           && github.event.after == github.sha
           && toJSON(github.event.created) == 'true'
@@ -26,8 +26,6 @@ jobs:
           && github.run_attempt == '1' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 60
-    env:
-      CARGO_TARGET_DIR: ${{ runner.temp }}/graph-witness-target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,6 +66,8 @@ jobs:
       - name: Build the exact Engine binary
         id: binary
         working-directory: ledgerful-engine
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/graph-witness-target
         run: |
           set -euo pipefail
           cargo build --release --locked --features embed-spa --bin ledgerful
@@ -85,6 +85,7 @@ jobs:
         id: witness
         working-directory: graph-witness
         env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/graph-witness-target
           ENGINE_BINARY_SHA256: ${{ steps.binary.outputs.sha256 }}
           DEBUG: ''
           PWDEBUG: '0'
