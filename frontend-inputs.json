@@ -1,0 +1,50 @@
+{
+  "commit": "5eb9559a8ccd238c519847ef35960b6b3478fbca",
+  "tree": "25940f293c292e8eebd8c6eb7b4e6673c8d141f8",
+  "files": {
+    "supabase/config.toml": {
+      "sha256": "933d7a26ed3aea546b0636ba78b4d1c6221bb78fd88cb32e7715ae3b7d4fd6f7",
+      "bytes": 15534
+    },
+    "supabase/functions/telemetry-ingest/.npmrc": {
+      "sha256": "2cc495d5b8918533470e2666eccfcc0532a2a75699e8ad7c887163c83322ab55",
+      "bytes": 221
+    },
+    "supabase/functions/telemetry-ingest/deno.json": {
+      "sha256": "f471428af87955ee7eaf6b2d1f6cfad4c5b1040d26fa47c3d5bc1760a81a2db3",
+      "bytes": 262
+    },
+    "supabase/functions/telemetry-ingest/deno.lock": {
+      "sha256": "f62debdde2440725c8cc0f407ec15c030402c096a9f89cbfa16aad29ab3b7846",
+      "bytes": 7717
+    },
+    "supabase/functions/telemetry-ingest/handler.ts": {
+      "sha256": "fa8580239573d85b23fb11c62845b7f586385328441b374b4242e6d09c311a29",
+      "bytes": 18392
+    },
+    "supabase/functions/telemetry-ingest/index.ts": {
+      "sha256": "a1247e17eee3373e66d895029ee6232a89c95550d086dd3451de43896ee0f61e",
+      "bytes": 1546
+    },
+    "supabase/migrations/20260618004519_create_telemetry_events_table.sql": {
+      "sha256": "23870a97ae399dbc7d1d5aa2110fca2b4af5e75908c1310175b53f4a51e2eda5",
+      "bytes": 1184
+    },
+    "supabase/migrations/20260618005042_fix_service_role_permissions.sql": {
+      "sha256": "81569c76ee2efe48f4c39c06bab980b8f727fe2cbbe4c678277374cd459878c2",
+      "bytes": 224
+    },
+    "supabase/migrations/20260618014007_add_mau_view.sql": {
+      "sha256": "a7f686b7bdd82384389b7a8102fc96da4a2cbcac74f86c44e7129238c6786620",
+      "bytes": 788
+    },
+    "supabase/migrations/20260704000000_telemetry_check_constraints.sql": {
+      "sha256": "91b479ae781cd3d1068723fb3b62c9dd02fdb4fa08d094f6417042f62b051fea",
+      "bytes": 383
+    },
+    "supabase/migrations/20260722000000_telemetry_deep_check_constraints.sql": {
+      "sha256": "cc5159a8b425652162584a9b3fd6c330cbfac8f73ef9331a26b6da8d80991861",
+      "bytes": 896
+    }
+  }
+}
