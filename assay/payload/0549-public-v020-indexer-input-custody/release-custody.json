@@ -1,0 +1,52 @@
+{
+  "schema": "ledgerful-0550-0549-public-v020-archive-custody-v1",
+  "scope": "public-release-byte-and-provenance-readback",
+  "release_url": "https://github.com/Ryan-AI-Studios/Ledgerful/releases/tag/v0.2.20",
+  "release_published_at": "2026-12-07T18:54:49Z",
+  "source_commit": "f1bc47f4be20b0770c5474c07cea76e7a44ffb50",
+  "source_ref": "refs/tags/v0.2.20",
+  "signer_certificate_identity": "https://github.com/Ryan-AI-Studios/Ledgerful/.github/workflows/release.yml@refs/tags/v0.2.20",
+  "oidc_issuer": "https://token.actions.githubusercontent.com",
+  "runner_environment": "github-hosted",
+  "provider_release_run_id": 47883535300,
+  "provider_release_completed_attempt": 2,
+  "gh_version": "2.91.0",
+  "targets": {
+    "windows-x86_64": {
+      "asset": "ledgerful-x86_64-pc-windows-msvc.zip",
+      "asset_id": 846952386,
+      "archive_bytes": 29196357,
+      "archive_sha256": "9f03639f894afbe28aea2e7693b66e66d94472e47f7e323f75041572f567e30c",
+      "sidecar_asset_id": 846952393,
+      "sidecar_sha256": "b7f6fd7b502ba72c5d7277b7307732b42de80f31d596460db64063b0c5cc693e",
+      "executable_member": "ledgerful.exe",
+      "executable_bytes": 81129984,
+      "executable_sha256": "41d45821bf00c0530526d3b50a665582f55cda5ca8db9922c57d55fd5144ef50",
+      "executable_architecture": "PE x86-64",
+      "attested_build_invocation": "https://github.com/Ryan-AI-Studios/Ledgerful/actions/runs/47883535300/attempts/1",
+      "provider_build_job_id": 146862743098,
+      "retained_bundle": "windows-x86_64.github-provenance.bundle.json",
+      "bundle_sha256": "79baa67510eaee96c9aac568707374d24b07d3232577ef86afb5b69d34a07fa8"
+    },
+    "linux-x86_64": {
+      "asset": "ledgerful-x86_64-unknown-linux-gnu.tar.gz",
+      "asset_id": 846952397,
+      "archive_bytes": 31486429,
+      "archive_sha256": "f37bb0dc5309fa521a19393df8c830b2e502c5f89b392b7c2ef2a629e462ab39",
+      "sidecar_asset_id": 846952399,
+      "sidecar_sha256": "65c6e44dc0cbe005e650b8e28f600b95c592253d4a9ca5e47dce9c9167414150",
+      "executable_member": "ledgerful-x86_64-unknown-linux-gnu/ledgerful",
+      "executable_bytes": 99390488,
+      "executable_sha256": "7f41ee93d573c663c08a1255251720776a77bb0c9a6f20aa53a8df53c951fa49",
+      "executable_architecture": "ELF x86-64 little-endian",
+      "attested_build_invocation": "https://github.com/Ryan-AI-Studios/Ledgerful/actions/runs/47883535300/attempts/1",
+      "provider_build_job_id": 146862743118,
+      "retained_bundle": "linux-x86_64.github-provenance.bundle.json",
+      "bundle_sha256": "3ebddfe45ba8c71536a0bc3b7dabb01e669ed855cfd0f8bd8ebac0b62e40b429"
+    }
+  },
+  "binary_executed": false,
+  "native_fixture_index_observed": false,
+  "control_admitted": false,
+  "cohort_execution_authorized": false
+}
