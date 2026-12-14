@@ -1,0 +1,24 @@
+{
+  "parent": {
+    "oid": "3635438c6fae45779a1bfd569b8f47c69d59028b",
+    "tree": "1bc0660327b41ba1e2a77c6f701c43d2396afefd",
+    "date": "2026-12-12T12:00:00Z",
+    "message": "Seed invoice fixture"
+  },
+  "child": {
+    "oid": "ca5c2672bb245f1a70a879073a435ce3d952b750",
+    "tree": "104600542866b170f13a8ac3dd1ecd8d96aec125",
+    "date": "2026-12-12T12:01:00Z",
+    "message": "Round half-cent invoice tax up"
+  },
+  "files": {
+    "child/src/invoice.rs": "52e30a89398924f43e17427e2ba22fc53a37fe352952327011ccd814cc821660",
+    "parent/.gitignore": "d1bd4f54c47474375aef3592e36c500cde27441a985ec6f152f03bc6f41d7cda",
+    "parent/Cargo.lock": "56aef10eed3a873723499d621410f8afb3b19ed41072869dd383b930d6bb5ade",
+    "parent/Cargo.toml": "c175470ea10a06b3f8032dd20021e811514b336c185d6e402e7ec7195c0c9654",
+    "parent/src/checkout.rs": "03532f51928acf9e7a8793ce3145dc7500b073ccf6b0fe654e2fd82038426740",
+    "parent/src/invoice.rs": "5b8c1f7a9e81e90262e69d9dbae934470c43b39e147fae6082eabfb0403e6496",
+    "parent/src/lib.rs": "8f6fcc5d5321c6778231f8a074c4d557d21ac2ccafa49c15521a948c9038ee6b",
+    "parent/tests/invoice_rounding.rs": "1b310e01c45faa8335f8ef4ef920ced38aba8ba0526c673de6587ca173d450b3"
+  }
+}
