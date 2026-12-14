@@ -1,0 +1,39 @@
+name: Frozen telemetry SDK shim feasibility
+
+on:
+  push:
+    branches: [proof/telemetry-vendor-shim-v2]
+
+permissions:
+  contents: read
+
+jobs:
+  vendor-shim-measurement:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Measure the frozen SDK shim without executing it
+        id: measurement
+        shell: bash
+        run: python3 -I -B proof.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && env.TELEMETRY_VENDOR_RECEIPT != ''
+        with:
+          name: frozen-telemetry-vendor-shim-receipt
+          path: ${{ env.TELEMETRY_VENDOR_RECEIPT }}
+          if-no-files-found: error
+          retention-days: 7
