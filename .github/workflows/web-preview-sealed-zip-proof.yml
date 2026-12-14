@@ -1,0 +1,55 @@
+name: Generated Preview artifact and attestation shape proof
+
+on:
+  push:
+    branches: [proof/web-preview-sealed-zip]
+    paths: [.github/workflows/web-preview-sealed-zip-proof.yml]
+
+permissions: {}
+
+jobs:
+  seal:
+    name: Attest a fabricated two-member artifact
+    if: github.repository == 'Ryan-AI-Studios/ledgerful-verification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - name: Generate a small inert archive and receipt
+        id: fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/preview-shape.XXXXXXXX")
+          mkdir -p "$work/fabricated/.vercel/output" "$work/fabricated/_mapped" "$work/fabricated/.csp" "$work/sealed"
+          printf '%s\n' '{"version":3,"routes":[]}' > "$work/fabricated/.vercel/output/config.json"
+          printf '%s\n' 'generated upload shape fixture' > "$work/fabricated/_mapped/fixture.txt"
+          printf '%s\n' '{}' > "$work/fabricated/.csp/fixture.json"
+          tar -czf "$work/sealed/site.tgz" -C "$work/fabricated" .vercel/output _mapped .csp
+          archive_sha=$(sha256sum "$work/sealed/site.tgz" | cut -d' ' -f1)
+          printf '{"fixture":"generated-upload-shape","archiveSha256":"%s"}\n' "$archive_sha" \
+            > "$work/sealed/reviewed-preview-seal.json"
+          printf 'archive_path=%s\n' "$work/sealed/site.tgz" >> "$GITHUB_OUTPUT"
+          printf 'receipt_path=%s\n' "$work/sealed/reviewed-preview-seal.json" >> "$GITHUB_OUTPUT"
+
+      - name: Attest the two generated subjects
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ steps.fixture.outputs.archive_path }}
+            ${{ steps.fixture.outputs.receipt_path }}
+
+      - name: Upload the two generated files with the same options as the sealer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-preview-shape-r${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.fixture.outputs.archive_path }}
+            ${{ steps.fixture.outputs.receipt_path }}
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
