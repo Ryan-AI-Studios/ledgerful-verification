@@ -1,0 +1,1 @@
+"""Protected generated index assay."""

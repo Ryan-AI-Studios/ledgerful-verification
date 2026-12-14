@@ -1,0 +1,33 @@
+[Unit]
+Description=Ledgerful protected generated index proof
+
+[Service]
+Type=exec
+Group=root
+WorkingDirectory=/
+Environment=LC_ALL=C
+EnvironmentFile=/run/ledgerful-0550-generated-index/service.env
+UnsetEnvironment=LD_PRELOAD LD_AUDIT LD_LIBRARY_PATH PYTHONPATH PYTHONHOME PYTHONSTARTUP
+ExecStart=/usr/bin/python3.12 -I -B -S /run/ledgerful-0550-code/service_entry.py
+Delegate=yes
+DelegateSubgroup=supervisor
+KillMode=control-group
+RuntimeMaxSec=175s
+TimeoutStopSec=2s
+Restart=no
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/run/ledgerful-0550-code /run/ledgerful-0550-generated-index /usr /etc
+ReadWritePaths=/sys/fs/cgroup /var/lib/ledgerful-0550/expression
+PrivateNetwork=yes
+MountFlags=private
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_KILL CAP_SETGID CAP_SETUID CAP_SYS_PTRACE
+AmbientCapabilities=
+LimitNOFILE=4096
+UMask=0077

@@ -1,0 +1,220 @@
+{
+  "files": {
+    "0549-public-v020-indexer-input-custody/linux-x86_64.github-provenance.bundle.json": {
+      "bytes": 10777,
+      "sha256": "3ebddfe45ba8c71536a0bc3b7dabb01e669ed855cfd0f8bd8ebac0b62e40b429",
+      "source": "assay/payload/0549-public-v020-indexer-input-custody/linux-x86_64.github-provenance.bundle.json"
+    },
+    "0549-public-v020-indexer-input-custody/release-custody.json": {
+      "bytes": 2747,
+      "sha256": "098f69fb51323b193d4617259f808a0ac0317ae991cd30577d1b59c23d7d2c74",
+      "source": "assay/payload/0549-public-v020-indexer-input-custody/release-custody.json"
+    },
+    "host/assay/__init__.py": {
+      "bytes": 39,
+      "sha256": "00b0dc37fc7af828ff03db50475b2d2b943d99e064b95d11ef033eeb0b5c8406",
+      "source": "assay/__init__.py"
+    },
+    "host/assay/complete_index.py": {
+      "bytes": 2990,
+      "sha256": "5cbab6075942b04fab22037aff55433340c9562bc90ff96b93d48ba29a9ad2c9",
+      "source": "assay/complete_index.py"
+    },
+    "host/assay/fixture/.gitattributes": {
+      "bytes": 14,
+      "sha256": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9",
+      "source": "assay/fixture/.gitattributes"
+    },
+    "host/assay/fixture/Cargo.lock": {
+      "bytes": 174,
+      "sha256": "a95e442d5d1132f176f03bc761c3c20cb824c8ff4fe795a2fc0cb9ca795646dd",
+      "source": "assay/fixture/Cargo.lock"
+    },
+    "host/assay/fixture/Cargo.toml": {
+      "bytes": 153,
+      "sha256": "ae175eaa2e4052e6b5a394d0d615d39cb2b94f0e56e6047f63740505072bb0cd",
+      "source": "assay/fixture/Cargo.toml"
+    },
+    "host/assay/fixture/LICENSE": {
+      "bytes": 4659,
+      "sha256": "f59787145eedf3d2962eef0aa29d73807f9a26307416e237ccc8c0abf7431da6",
+      "source": "assay/fixture/LICENSE"
+    },
+    "host/assay/fixture/README.md": {
+      "bytes": 621,
+      "sha256": "f5f03e39b492a3f8a5805ab0dc997cb86be45044d583956be677efbd50185621",
+      "source": "assay/fixture/README.md"
+    },
+    "host/assay/fixture/src/lib.rs": {
+      "bytes": 96,
+      "sha256": "da3f787db2099cfca5b0d6628779a7b00826e5214e7df76f2f7a756b8664e6fa",
+      "source": "assay/fixture/src/lib.rs"
+    },
+    "host/assay/fixture/src/operations.rs": {
+      "bytes": 54,
+      "sha256": "e6237a9f5bab046eb1c492553980e415f958488545ca075f9b970be15a5478f1",
+      "source": "assay/fixture/src/operations.rs"
+    },
+    "host/assay/fixture_stage.py": {
+      "bytes": 9672,
+      "sha256": "d63a6640f76722714d01f67c042e25ff861a7961c317e2cc127f71270ce17bd1",
+      "source": "assay/fixture_stage.py"
+    },
+    "host/assay/held_index_result.py": {
+      "bytes": 8538,
+      "sha256": "ed8e2944a2ad50a50c47ce06ffbefd539a3e2366f625385bd7662c1ed7739400",
+      "source": "assay/held_index_result.py"
+    },
+    "host/assay/host_entry.py": {
+      "bytes": 6920,
+      "sha256": "2d9536d766c21ddef65da6cfc812e8b0e1f49641cf4fbe87f367d7b69c943ab7",
+      "source": "assay/host_entry.py"
+    },
+    "host/assay/install_closure.py": {
+      "bytes": 5538,
+      "sha256": "7afe1b5330c8b8dbe4bd1131f27e6b2ec7c769568cfe8c14da2638802fc5952e",
+      "source": "assay/install_closure.py"
+    },
+    "host/assay/launch_control.py": {
+      "bytes": 16979,
+      "sha256": "61b81981eb19000a7c8097ef00888648bb55b06377a9caff62d8e8aa2da6d89d",
+      "source": "assay/launch_control.py"
+    },
+    "host/assay/launch_receipt.py": {
+      "bytes": 9701,
+      "sha256": "c2d4fb6b15d1a3632df6afeebe5cdeee020573d1edde099078b1f9c0fafd348e",
+      "source": "assay/launch_receipt.py"
+    },
+    "host/assay/mount_custody.py": {
+      "bytes": 7506,
+      "sha256": "4d55e116e5fc6ee32fee54fbfde0981bc256bbd9adc44e4a708f6e13f2514d38",
+      "source": "assay/mount_custody.py"
+    },
+    "host/assay/namespace_release.py": {
+      "bytes": 12604,
+      "sha256": "1c8c815acec82f38ce4e7b33316e1f8f9eecb884410f8b9ccf47551f16554284",
+      "source": "assay/namespace_release.py"
+    },
+    "host/assay/native_layout.py": {
+      "bytes": 19814,
+      "sha256": "6674b1c0ab7939a735983f8b9e3ef025466f8988333f1368972b9fc3149ff09d",
+      "source": "assay/native_layout.py"
+    },
+    "host/assay/pinned_runtime.py": {
+      "bytes": 8540,
+      "sha256": "ed479b36e11e538b12874fea49988b284401a689d34626f46463a7d392cb9f41",
+      "source": "assay/pinned_runtime.py"
+    },
+    "host/assay/protected_service.py": {
+      "bytes": 9426,
+      "sha256": "257c9de38c9bdc4d9f659d95bd524b97c12f0e0118c4865be62b23f7355a001d",
+      "source": "assay/protected_service.py"
+    },
+    "host/assay/run_index.py": {
+      "bytes": 10558,
+      "sha256": "e2bde58ba264b72067202decce89d9ca30fc54236151abba85fd195b367a4d00",
+      "source": "assay/run_index.py"
+    },
+    "host/assay/service_entry.py": {
+      "bytes": 6749,
+      "sha256": "1c64ec9bdf395306baf93741348dd695bf123e5a8ddd2637f4e194840730f08b",
+      "source": "assay/service_entry.py"
+    },
+    "host/assay/service_inputs.py": {
+      "bytes": 16421,
+      "sha256": "a79d12a485dcff8eb8596a82575d0c579b63eababbdb713897a8707d27597455",
+      "source": "assay/service_inputs.py"
+    },
+    "host/fixed_linux_checkout_service.py": {
+      "bytes": 12294,
+      "sha256": "755200583cf09ede71f5615e5a9be97b8be719c7067b6186e56aab9d57a1795b",
+      "source": "assay/payload/host/fixed_linux_checkout_service.py"
+    },
+    "host/generated_checkouts.py": {
+      "bytes": 15163,
+      "sha256": "9b6b9af2e31081029f71ee4dcf5c16ab46035ecc2670155b7be148ff77542d5a",
+      "source": "assay/payload/host/generated_checkouts.py"
+    },
+    "host/generated_index_issuer.py": {
+      "bytes": 16230,
+      "sha256": "74dc8416cda3b211756607d8a44cd0c099b5e953162657c648fd981beacd31f1",
+      "source": "assay/payload/host/generated_index_issuer.py"
+    },
+    "host/linux_checkout_settlement.py": {
+      "bytes": 5114,
+      "sha256": "6ab712ba17afb473e2770fcb66c87fedafe27d0d8fcbbd04a433f8314bc8da49",
+      "source": "assay/payload/host/linux_checkout_settlement.py"
+    },
+    "host/linux_checkout_teardown.py": {
+      "bytes": 10054,
+      "sha256": "ee1b735a5b344e6200beeb78620470efc1eff5396380ab9efc3ec159639b8889",
+      "source": "assay/payload/host/linux_checkout_teardown.py"
+    },
+    "host/linux_host_issuer.py": {
+      "bytes": 28097,
+      "sha256": "ddc1356d660ea41289e1ce9d5ad17cd3fdb7029dd179783e474e1ab71a069d76",
+      "source": "assay/payload/host/linux_host_issuer.py"
+    },
+    "host/linux_inventory_boundary.py": {
+      "bytes": 17132,
+      "sha256": "958b49227c6f758f139bb0cd160373cfc6465e70e49c2e08e49c744a65c73cc4",
+      "source": "assay/payload/host/linux_inventory_boundary.py"
+    },
+    "host/linux_native_supervisor.py": {
+      "bytes": 12188,
+      "sha256": "3b9b9ca74e9df172abbebb50ee23cf0066513d5a84dd36de128c692fd68de2b8",
+      "source": "assay/payload/host/linux_native_supervisor.py"
+    },
+    "host/linux_workspace_handoff.py": {
+      "bytes": 6921,
+      "sha256": "05b02ca3d2110d0b1130b9ffaec0908b5bcdc0d2e584cfa81965db6c089f67fb",
+      "source": "assay/payload/host/linux_workspace_handoff.py"
+    },
+    "host/material_custody.py": {
+      "bytes": 6295,
+      "sha256": "973f55247604cc5e851b7b8adcb644ec656ca3e6d57f94fc861d27c0f7028538",
+      "source": "assay/payload/host/material_custody.py"
+    },
+    "host/protected_index_lease.py": {
+      "bytes": 13105,
+      "sha256": "2769e0c21aa5c25439f4edf3e5ee6e5a1eca7d22ed72ad553c709a6868b1bbd8",
+      "source": "assay/payload/host/protected_index_lease.py"
+    },
+    "host/protected_index_owner.py": {
+      "bytes": 12155,
+      "sha256": "5d5adfde9c1768e463148e25f697532d34710246c0bdea2e062cc3d524adcd59",
+      "source": "assay/payload/host/protected_index_owner.py"
+    },
+    "host/protected_index_release_provision.py": {
+      "bytes": 11935,
+      "sha256": "622b0c00132e8981cc7a5fd75ab04c27d97ff4e4fd3d55aaae75125368d555bf",
+      "source": "assay/payload/host/protected_index_release_provision.py"
+    },
+    "host/protected_index_staging.py": {
+      "bytes": 8907,
+      "sha256": "5f17d4c990cff3fae96bd0ec49c905844c4d67c3f3d68156504327b199628510",
+      "source": "assay/payload/host/protected_index_staging.py"
+    },
+    "host/protected_index_teardown.py": {
+      "bytes": 10136,
+      "sha256": "6714784c677c6673bf4cbfcef96821e33f2bab3ddf285be2f2729cfb9eb6c716",
+      "source": "assay/payload/host/protected_index_teardown.py"
+    },
+    "host/readback_public_index.py": {
+      "bytes": 11994,
+      "sha256": "ea262f24883bf5e4fbb4c213a812ce583ff1293f47ff6b755d90f2f4c0fcab10",
+      "source": "assay/readback_public_index.py"
+    },
+    "ledgerful-0550-generated-index.service": {
+      "bytes": 998,
+      "sha256": "346a9eac7c73c18122087e3ce1bb0a06d7bb966c381ecdfe0dbeb52f9042791d",
+      "source": "assay/payload/ledgerful-0550-generated-index.service"
+    },
+    "service_entry.py": {
+      "bytes": 6749,
+      "sha256": "1c64ec9bdf395306baf93741348dd695bf123e5a8ddd2637f4e194840730f08b",
+      "source": "assay/service_entry.py"
+    }
+  },
+  "schema": "ledgerful-0550-native-install-v1"
+}
