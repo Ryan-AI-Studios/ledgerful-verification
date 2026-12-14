@@ -1,0 +1,122 @@
+name: Generated Preview raw artifact handoff proof
+
+on:
+  push:
+    branches: [proof/web-preview-sealed-zip]
+    paths: [.github/workflows/web-preview-raw-zip-proof.yml]
+
+permissions: {}
+
+jobs:
+  producer:
+    name: Generate inert candidate archive
+    if: github.repository == 'Ryan-AI-Studios/ledgerful-verification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      content_sha: ${{ steps.fixture.outputs.content_sha }}
+    steps:
+      - name: Generate an inert candidate tar
+        id: fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir generated site
+          printf '%s\n' 'inert raw Preview artifact proof' > generated/fixture.txt
+          tar -czf site/site.tgz -C generated fixture.txt
+          printf 'content_sha=%s\n' "$(sha256sum site/site.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Upload only the unsealed tar
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-preview-raw-r${{ github.run_id }}-${{ github.run_attempt }}
+          path: site/site.tgz
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  observer:
+    name: Verify the raw artifact while the producer run is active
+    needs: producer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Verify the exact producer, artifact coordinates, ZIP and tar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAW_ID: ${{ needs.producer.outputs.artifact_id }}
+          CONTENT_SHA: ${{ needs.producer.outputs.content_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B -S - <<'PY'
+          import hashlib, io, json, os, re, stat, subprocess, zipfile
+
+          repo = 'Ryan-AI-Studios/ledgerful-verification'
+          api_root = f'https://api.github.com/repos/{repo}'
+          repo_id = 1493979590
+          branch = 'proof/web-preview-sealed-zip'
+          path = '.github/workflows/web-preview-raw-zip-proof.yml'
+          run, attempt, raw_id = (int(os.environ[k]) for k in ('GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'RAW_ID'))
+          head = os.environ['GITHUB_SHA']
+          content_sha = os.environ['CONTENT_SHA']
+          assert re.fullmatch('[0-9a-f]{40}', head) and re.fullmatch('[0-9a-f]{64}', content_sha)
+          assert min(run, attempt, raw_id) > 0
+
+          def fetch(suffix, limit):
+              command = ['gh', 'api', '--hostname', 'github.com', '--method', 'GET', f'repos/{repo}/{suffix}']
+              with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
+                  output = child.stdout.read(limit + 1)
+                  if len(output) > limit:
+                      child.kill()
+                  assert child.wait(timeout=10) == 0 and len(output) <= limit, 'GitHub API response failed or exceeded expected size'
+              return output
+
+          def read(suffix):
+              return json.loads(fetch(suffix, 2 ** 20))
+
+          def verify_run(value):
+              assert value['id'] == run and value['run_attempt'] == attempt and value['event'] == 'push'
+              assert value['status'] == 'in_progress' and value['conclusion'] is None
+              assert value['path'] == path and value['head_sha'] == head and value['head_branch'] == branch
+              assert value['repository']['id'] == value['head_repository']['id'] == repo_id
+
+          verify_run(read(f'actions/runs/{run}'))
+          verify_run(read(f'actions/runs/{run}/attempts/{attempt}'))
+          listing = read(f'actions/runs/{run}/attempts/{attempt}/jobs?per_page=100')
+          assert listing['total_count'] == len(listing['jobs'])
+          job, = [item for item in listing['jobs'] if item['name'] == 'Generate inert candidate archive']
+          assert job['run_id'] == run and job['run_attempt'] == attempt and job['head_sha'] == head
+          assert job['status'] == 'completed' and job['conclusion'] == 'success'
+
+          metadata = read(f'actions/artifacts/{raw_id}')
+          assert metadata['id'] == raw_id and metadata['name'] == f'generated-preview-raw-r{run}-{attempt}'
+          assert metadata['expired'] is False and 0 < metadata['size_in_bytes'] < 4096
+          expected_url = f'{api_root}/actions/artifacts/{raw_id}'
+          assert metadata['url'] == expected_url and metadata['archive_download_url'] == f'{expected_url}/zip'
+          assert job['started_at'] <= metadata['created_at'] <= job['completed_at']
+          assert metadata['workflow_run'] == dict(id=run, repository_id=repo_id, head_repository_id=repo_id,
+                                                   head_branch=branch, head_sha=head)
+          size = metadata['size_in_bytes']
+          archive = fetch(f'actions/artifacts/{raw_id}/zip', size)
+          archive_sha = hashlib.sha256(archive).hexdigest()
+          assert len(archive) == size and metadata['digest'] == 'sha256:' + archive_sha
+
+          with zipfile.ZipFile(io.BytesIO(archive)) as zf:
+              member, = zf.infolist()
+              assert member.orig_filename == member.filename == 'site.tgz'
+              assert stat.S_IFMT(member.external_attr >> 16) in (0, stat.S_IFREG)
+              assert 0 < member.file_size < 4096 and not member.is_dir()
+              with zf.open(member) as data:
+                  content = data.read(4096)
+              assert len(content) == member.file_size and hashlib.sha256(content).hexdigest() == content_sha
+          verify_run(read(f'actions/runs/{run}'))
+          summary = dict(run=run, attempt=attempt, producerJob=job['id'], artifact=raw_id, zipBytes=size,
+                         zipSha256=archive_sha, members=['site.tgz'], tarSha256=content_sha, runStatus='in_progress')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as report:
+              report.write('```json\n' + json.dumps(summary, sort_keys=True, indent=2) + '\n```\n')
+          PY
