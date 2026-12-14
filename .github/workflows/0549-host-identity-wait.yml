@@ -1,0 +1,64 @@
+name: 0549 generated Windows host identity
+
+on:
+  push:
+    branches: [proof/0549-host-identity-v5]
+
+permissions: {}
+
+jobs:
+  wait:
+    name: Generated Windows host identity
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.repository_owner_id == '156494218' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.actor_id == '156494218' &&
+      github.workflow_sha == github.sha &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.run_attempt == 1
+    runs-on: windows-2025
+    timeout-minutes: 14
+    permissions:
+      actions: read
+      attestations: read
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Prepare generated request
+        shell: pwsh
+        env:
+          WORKFLOW_READ_TOKEN: ${{ github.token }}
+        run: python -E -s -B proof/0549-host-identity/run_waiting.py prepare
+      - name: Upload generated request
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 0549-request-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/0549-request/request.json
+          if-no-files-found: error
+          retention-days: 3
+      # GitHub numbers Set up job as 1. This step is the independently verified step 6.
+      - name: Wait for reviewed handoff
+        shell: pwsh
+        env:
+          WORKFLOW_READ_TOKEN: ${{ github.token }}
+        run: python -E -s -B proof/0549-host-identity/run_waiting.py wait
+      - name: Upload generated result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 0549-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/0549-result/result.json
+            ${{ runner.temp }}/0549-result/sentinel.txt
+            ${{ runner.temp }}/0549-result/host.json
+          if-no-files-found: error
+          retention-days: 3
