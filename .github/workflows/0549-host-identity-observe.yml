@@ -1,0 +1,64 @@
+name: 0549 generated Windows host identity observer
+
+on:
+  push:
+    branches: [proof/0549-host-identity-v3]
+
+permissions: {}
+
+jobs:
+  observe:
+    name: Generated independent host observer
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.repository_owner_id == '156494218' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.actor_id == '156494218' &&
+      github.workflow_sha == github.sha &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      actions: read
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Observe the exact waiting Windows job
+        id: observation
+        shell: bash
+        env:
+          WORKFLOW_READ_TOKEN: ${{ github.token }}
+        run: python3 -E -s -B proof/0549-host-identity/run_observer.py observe
+      - name: Attest the exact generated handoff
+        id: seal
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: handoff.json
+          subject-digest: ${{ steps.observation.outputs.subject-digest }}
+          push-to-registry: false
+          create-storage-record: false
+          show-summary: false
+      - name: Package the exact detached bundle
+        shell: bash
+        env:
+          SIGNED_SUBJECT_DIGEST: ${{ steps.observation.outputs.subject-digest }}
+          ATTESTATION_BUNDLE_PATH: ${{ steps.seal.outputs.bundle-path }}
+        run: python3 -E -s -B proof/0549-host-identity/run_observer.py package-bundle
+      - name: Upload signed handoff
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 0549-delivery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/0549-delivery/handoff.json
+            ${{ runner.temp }}/0549-delivery/bundle.json
+          if-no-files-found: error
+          retention-days: 3
