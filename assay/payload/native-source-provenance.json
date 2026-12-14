@@ -1,0 +1,110 @@
+[
+  {
+    "origin": "public checkout proof",
+    "path": "host/fixed_linux_checkout_service.py",
+    "sha256": "755200583cf09ede71f5615e5a9be97b8be719c7067b6186e56aab9d57a1795b",
+    "size": 12294,
+    "source": "assay/payload/host/fixed_linux_checkout_service.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "public checkout proof",
+    "path": "host/generated_checkouts.py",
+    "sha256": "9b6b9af2e31081029f71ee4dcf5c16ab46035ecc2670155b7be148ff77542d5a",
+    "size": 15163,
+    "source": "assay/payload/host/generated_checkouts.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "reviewed generated index candidates",
+    "path": "host/generated_index_issuer.py",
+    "sha256": "1b9a395df64b51ac81d671357949b4576236cc37a705db72e7932370545ae48d",
+    "size": 16224
+  },
+  {
+    "origin": "public checkout proof",
+    "path": "host/linux_checkout_settlement.py",
+    "sha256": "6ab712ba17afb473e2770fcb66c87fedafe27d0d8fcbbd04a433f8314bc8da49",
+    "size": 5114,
+    "source": "assay/payload/host/linux_checkout_settlement.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "public checkout proof",
+    "path": "host/linux_checkout_teardown.py",
+    "sha256": "ee1b735a5b344e6200beeb78620470efc1eff5396380ab9efc3ec159639b8889",
+    "size": 10054,
+    "source": "assay/payload/host/linux_checkout_teardown.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "public checkout proof",
+    "path": "host/linux_host_issuer.py",
+    "sha256": "ddc1356d660ea41289e1ce9d5ad17cd3fdb7029dd179783e474e1ab71a069d76",
+    "size": 28097,
+    "source": "assay/payload/host/linux_host_issuer.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "public checkout proof",
+    "path": "host/linux_inventory_boundary.py",
+    "sha256": "958b49227c6f758f139bb0cd160373cfc6465e70e49c2e08e49c744a65c73cc4",
+    "size": 17132,
+    "source": "assay/payload/host/linux_inventory_boundary.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "public checkout proof",
+    "path": "host/linux_native_supervisor.py",
+    "sha256": "3b9b9ca74e9df172abbebb50ee23cf0066513d5a84dd36de128c692fd68de2b8",
+    "size": 12188,
+    "source": "assay/payload/host/linux_native_supervisor.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "public checkout proof",
+    "path": "host/linux_workspace_handoff.py",
+    "sha256": "05b02ca3d2110d0b1130b9ffaec0908b5bcdc0d2e584cfa81965db6c089f67fb",
+    "size": 6921,
+    "source": "assay/payload/host/linux_workspace_handoff.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "public checkout proof",
+    "path": "host/material_custody.py",
+    "sha256": "973f55247604cc5e851b7b8adcb644ec656ca3e6d57f94fc861d27c0f7028538",
+    "size": 6295,
+    "source": "assay/payload/host/material_custody.py",
+    "source_commit": "c4712e9185fb5df5a031be398e29c54d93f25746"
+  },
+  {
+    "origin": "reviewed generated index candidates",
+    "path": "host/protected_index_lease.py",
+    "sha256": "2769e0c21aa5c25439f4edf3e5ee6e5a1eca7d22ed72ad553c709a6868b1bbd8",
+    "size": 13105
+  },
+  {
+    "origin": "reviewed generated index candidates",
+    "path": "host/protected_index_owner.py",
+    "sha256": "5d5adfde9c1768e463148e25f697532d34710246c0bdea2e062cc3d524adcd59",
+    "size": 12155
+  },
+  {
+    "origin": "reviewed generated index candidates",
+    "path": "host/protected_index_release_provision.py",
+    "sha256": "622b0c00132e8981cc7a5fd75ab04c27d97ff4e4fd3d55aaae75125368d555bf",
+    "size": 11935
+  },
+  {
+    "origin": "reviewed generated index candidates",
+    "path": "host/protected_index_staging.py",
+    "sha256": "5f17d4c990cff3fae96bd0ec49c905844c4d67c3f3d68156504327b199628510",
+    "size": 8907
+  },
+  {
+    "origin": "reviewed generated index candidates",
+    "path": "host/protected_index_teardown.py",
+    "sha256": "6714784c677c6673bf4cbfcef96821e33f2bab3ddf285be2f2729cfb9eb6c716",
+    "size": 10136
+  }
+]

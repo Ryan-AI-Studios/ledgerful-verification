@@ -1,0 +1,75 @@
+name: Public protected generated index v0.2.20
+
+on:
+  push:
+    branches: [proof/generated-index-v020-protected]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  protected-index:
+    name: Protected generated index
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Acquire and authenticate generated assay inputs
+        id: provider-inputs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash --noprofile --norc assay/provider-inputs.sh
+      - name: Execute the protected generated index
+        id: hosted-proof
+        shell: bash
+        env:
+          INPUT_DIRECTORY: ${{ steps.provider-inputs.outputs.input_directory }}
+          INPUT_SHA256: ${{ steps.provider-inputs.outputs.provider_input_sha256 }}
+          PROVENANCE_SHA256: ${{ steps.provider-inputs.outputs.release_provenance_sha256 }}
+          SOURCE_TREE: ${{ steps.provider-inputs.outputs.source_tree }}
+          PROOF_IMAGE: ${{ steps.provider-inputs.outputs.image_version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$PROOF_IMAGE" = 20261129.29.1
+          result_dir="$(mktemp -d "$RUNNER_TEMP/protected-index-summary.XXXXXXXX")"
+          result="$result_dir/public-summary.json"
+          /usr/bin/git --no-replace-objects cat-file blob "$GITHUB_SHA:assay/bootstrap.py" |
+            /usr/bin/sudo --non-interactive /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C \
+              /usr/bin/python3.12 -I -B -S -c '
+          import hashlib
+          import sys
+          raw = sys.stdin.buffer.read(16385)
+          expected = "aa54a4a44c9e5e624eb3347e424c11ca5b4f302bf7827bf924183f8ae8f04016"
+          if len(raw) > 16384 or hashlib.sha256(raw).hexdigest() != expected:
+              raise SystemExit("Unreviewed bootstrap source")
+          exec(compile(raw, "verified-index-bootstrap", "exec"), {"__name__": "__main__"})
+          ' \
+            --source-root "$GITHUB_WORKSPACE" --input-root "$INPUT_DIRECTORY" \
+            --closure-sha256 d4fd233f86c8abb820d67df8e1c13b5275e3dfc7636ceb4433cea064a5c43b90 \
+            --provider-sha256 "$INPUT_SHA256" --provenance-sha256 "$PROVENANCE_SHA256" \
+            --source-sha "$GITHUB_SHA" --source-tree "$SOURCE_TREE" --image-version "$PROOF_IMAGE" >"$result"
+          test "$(wc -l <"$result")" -eq 1
+          test "$(wc -c <"$result")" -le 4096
+          printf 'result_path=%s\n' "$result" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-index-v020-protected-proof
+          path: ${{ steps.hosted-proof.outputs.result_path }}
+          if-no-files-found: error
+          retention-days: 14
