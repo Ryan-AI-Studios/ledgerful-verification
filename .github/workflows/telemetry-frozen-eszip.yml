@@ -1,0 +1,61 @@
+name: Frozen telemetry ESZIP proof
+
+on:
+  push:
+    branches: [proof/telemetry-frozen-eszip]
+
+permissions:
+  contents: read
+
+jobs:
+  generated-eszip:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Bind original proof root
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          branch = "refs/heads/proof/telemetry-frozen-eszip"
+          sha = os.environ["GITHUB_SHA"]
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+          expected = ("0" * 40, sha, branch, True, False, False, 1493979590, False)
+          observed = (event["before"], event["after"], event["ref"], event["created"],
+                      event["forced"], event["deleted"], event["repository"]["id"],
+                      event["repository"]["private"])
+          head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          commit = subprocess.check_output(["git", "cat-file", "commit", head])
+          header = commit.partition(b"\n\n")[0]
+          if observed != expected or head != sha or b"\nparent " in header:
+              raise SystemExit("Unexpected proof event, repository or Git root")
+          PY
+
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.3
+
+      - name: Freeze exact function, bundle, and test offline boot
+        shell: bash
+        run: bash proof.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frozen-telemetry-eszip-receipt
+          path: ${{ env.TELEMETRY_ESZIP_RECEIPT }}
+          if-no-files-found: error
+          retention-days: 7
