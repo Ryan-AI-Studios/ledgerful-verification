@@ -1,0 +1,3 @@
+/.github/workflows/b3sum-readback.yml text eol=lf
+/*.py text eol=lf
+/README.md text eol=lf

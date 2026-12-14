@@ -1,0 +1,59 @@
+name: Generated SQLite BLAKE3 readback
+
+on:
+  push:
+    branches: [proof/sqlite-b3sum-readback-protected-runtime]
+
+permissions:
+  contents: read
+
+jobs:
+  readback:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Verify and exercise the published tool on generated SQLite bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_SHA" = "$GITHUB_WORKFLOW_SHA"
+          test "$GITHUB_SHA" = "$(git --no-replace-objects rev-parse HEAD)"
+          commit_headers="$(git --no-replace-objects cat-file commit HEAD | sed -n '1,/^$/p')"
+          if grep -q '^parent ' <<<"$commit_headers"; then
+            printf '%s\n' 'The proof must have a parentless source commit.' >&2
+            exit 1
+          fi
+          test "$RUNNER_ENVIRONMENT/$RUNNER_OS/$RUNNER_ARCH" = github-hosted/Linux/X64
+          work="$(mktemp -d "$RUNNER_TEMP/ledgerful-b3sum.XXXXXXXX")"
+          tool_root="$(sudo mktemp -d /usr/lib/ledgerful-b3sum.XXXXXXXX)"
+          [[ "$tool_root" =~ ^/usr/lib/ledgerful-b3sum\.[A-Za-z0-9]{8}$ ]]
+          tool="$tool_root/b3sum_linux_x64_bin"
+          trap 'sudo rm -f -- "$tool"; sudo rmdir -- "$tool_root"' EXIT
+          curl --disable --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --max-time 40 \
+            --max-filesize 1580472 --output "$work/b3sum" \
+            https://github.com/BLAKE3-team/BLAKE3/releases/download/1.8.9/b3sum_linux_x64_bin
+          test "$(wc -c < "$work/b3sum")" -eq 1580472
+          printf '%s  %s\n' 485254ddd11d29ec6c395f71e022f4a481e73868f531accb5f92391994503305 "$work/b3sum" |
+            sha256sum --check --strict --quiet
+          sudo install -o root -g root -m 0555 -- "$work/b3sum" "$tool"
+          sudo chmod 0555 -- "$tool_root"
+          /usr/bin/python3 -I -B -S smoke.py "$work" "$tool"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generated-sqlite-blake3-readback
+          path: proof-result.json
+          if-no-files-found: error
+          retention-days: 14
