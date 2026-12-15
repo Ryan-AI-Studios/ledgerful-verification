@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "readyForPublish": true,
+  "summary": {
+    "block": 0,
+    "warn": 1,
+    "warnAction": 0,
+    "warnOptional": 1,
+    "info": 5
+  },
+  "findings": [
+    {
+      "code": "chain-checkpoint-practice",
+      "severity": "info",
+      "category": "optional",
+      "message": "Signed chain head present. Periodically run `ledgerful export head`, retain the file outside this machine and outside `.ledgerful/`, then `ledgerful verify --signatures --against-export <path>` (checkpoint: live must extend or equal the retained head). See docs/chain-checkpoint.md.",
+      "sessionPriority": "later"
+    },
+    {
+      "code": "completion-not-configured",
+      "severity": "info",
+      "category": "optional",
+      "message": "Completion model not configured",
+      "sessionPriority": "later"
+    },
+    {
+      "code": "embed-unreachable",
+      "severity": "warn",
+      "category": "optional",
+      "message": "Embedding model unreachable",
+      "sessionPriority": "later"
+    },
+    {
+      "code": "sccache-hint",
+      "severity": "info",
+      "category": "optional",
+      "message": "Cold or CI builds may benefit from sccache 0.17.0+. Set RUSTC_WRAPPER=sccache and CARGO_INCREMENTAL=0. Note: do not combine with CARGO_INCREMENTAL=1; use one or the other.",
+      "sessionPriority": "later"
+    },
+    {
+      "code": "scip-typescript-missing",
+      "severity": "info",
+      "category": "optional",
+      "message": "SCIP TypeScript: scip-typescript not available (capability probe). Install with `npm install -g @sourcegraph/scip-typescript` to enable cross-file references via --auto-scip",
+      "sessionPriority": "later"
+    },
+    {
+      "code": "surfaces-gated",
+      "severity": "info",
+      "category": "optional",
+      "message": "2 advanced surface(s) gated by coverage (services, deploy). Run `ledgerful surfaces`.",
+      "remediation": "ledgerful surfaces",
+      "sessionPriority": "later"
+    }
+  ],
+  "environment": {
+    "platform": "Wsl",
+    "shell": "Bash",
+    "workRoot": "/tmp/invoice-service",
+    "stateDir": "/tmp/invoice-service/.ledgerful",
+    "pathDisplay": "/tmp/invoice-service",
+    "targetTriple": "x86_64-unknown-linux-gnu",
+    "binaryVersion": "0.2.24",
+    "buildSha": "f03a71ad8c9a",
+    "githubLatest": {
+      "status": "skipped"
+    }
+  },
+  "durationMs": 1122,
+  "readyForPublishScope": {
+    "readyMeans": "zeroBlockFindings",
+    "notRequiredForReady": [
+      "chain",
+      "fullTests",
+      "signerTrust"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "invoice-service",
+    "name": "invoice-service",
+    "path": "/tmp/invoice-service",
+    "status": "healthy",
+    "last_scan_at": "2026-12-15T16:07:12.951773909+00:00",
+    "health_score": 100,
+    "validation_warnings": [],
+    "changeEvidence": {
+      "schemaVersion": 1,
+      "status": "ready",
+      "repoScope": "cd0c4088-04c1-4963-994c-98d6109c04c9",
+      "displayName": "invoice-service"
+    }
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "name": "invoice-service",
+  "language": "TypeScript (Node.js ESM, zero npm dependencies)",
+  "historyCommits": 12,
+  "author": {
+    "name": "Ledgerful Demo",
+    "email": "demo@ledgerful.example"
+  },
+  "parent": {
+    "oid": "1d2754638618c0da302a2eeb4a76883d6c0e4e49",
+    "tree": "b76d5c99672e1ff7c86c68d76f2600e551786993",
+    "date": "2026-11-16T10:00:00Z",
+    "message": "Release invoice-service 1.4.0"
+  },
+  "child": {
+    "oid": "eb6e198b9b0f2af5b65e9d2a5bf9c5b07549c1c2",
+    "tree": "c10071cbd6d50c5488a4e552dc92ac6a562f15ec",
+    "date": "2026-11-20T10:00:00Z",
+    "message": "Apply invoice discount in total"
+  },
+  "files": {
+    "base/.gitignore": "f4f885e15bda9c0a0cb2610cb0c6711517661ac938c9d488c9e60aaac63e97e4",
+    "base/README.md": "e696d63b8aad93108c39d01f81c79c571add18a9b21604658670918cd22ea77b",
+    "base/package.json": "e16abfa355c10768a71d3b8b7f3b573b5b9b9fbccbdbd0291aff6ad2354495ab",
+    "base/src/discount.ts": "7e0fd65cfb795935afa953a8eb35e5a667f4985b1d246e1db1941897796f9672",
+    "base/src/invoice.ts": "2a7e80a839e826cc750fce1ad5b18fd8c8f4d617ebfa2f7716a180d2f518ecfc",
+    "base/src/report.ts": "bd720074a5f3b1441780c6559d309210feb869bbf13f1343505628bd4b380a28",
+    "base/src/server.ts": "26f14784f878df8d8565c12048543ab75dceb4d4927c9070444a1148defa84c2",
+    "base/src/tax.ts": "b2a1aad4658d3a7dcd429e3a30d6cff4f3221cd303b6590d22034e07d8c45ea4",
+    "base/tests/invoice.test.ts": "b99200aa71b9f7ead83e1496d853be99d5ba0d1d73ad29c118a3d1b951b57332",
+    "child/src/invoice.ts": "cc43464be48ba9ccc4d16cf243f5d14b20959de6679c28fb1bb3b6c7016c8981",
+    "child/tests/invoice.test.ts": "bf969c9da9adca92cdd57fbe6ba9553e4f2eea01f88397538b218ba4cf0e997a"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "kind": "analysisBaselineCompare",
+  "baseline": {
+    "name": "invoice-parent",
+    "payloadDigest": "blake3:4bb8b87584bc5441cfd05500e1ecf8cdaddfd757a2a30de346d334bbd7749888"
+  },
+  "status": "comparable",
+  "incomparableReasons": [],
+  "baselineIdentity": {
+    "baselineSchema": 1,
+    "payloadKind": "fileDependencyEdges",
+    "scope": {
+      "kind": "repo"
+    },
+    "parserVersion": "1",
+    "edgeSources": [
+      "native"
+    ],
+    "ledgerfulVersion": "0.2.24 (f03a71ad8c9a)",
+    "indexHeadHash": "1d2754638618c0da302a2eeb4a76883d6c0e4e49",
+    "inputDigest": "blake3:3a43e45500161609f2743e4dd34ed41c6646952ac13753c64569ca0ceb521ce4",
+    "inputCompleteness": {
+      "state": "COMPLETE",
+      "reasons": []
+    }
+  },
+  "currentIdentity": {
+    "baselineSchema": 1,
+    "payloadKind": "fileDependencyEdges",
+    "scope": {
+      "kind": "repo"
+    },
+    "parserVersion": "1",
+    "edgeSources": [
+      "native"
+    ],
+    "ledgerfulVersion": "0.2.24 (f03a71ad8c9a)",
+    "indexHeadHash": "eb6e198b9b0f2af5b65e9d2a5bf9c5b07549c1c2",
+    "inputDigest": "blake3:a065d70fa2e0e810fbf0503cdab8691fe01e47ac32c851582bdf7b5b8e9defce",
+    "inputCompleteness": {
+      "state": "COMPLETE",
+      "reasons": []
+    }
+  },
+  "currentCompleteness": {
+    "state": "COMPLETE",
+    "reasons": []
+  },
+  "regression": "present",
+  "regressionReasons": [],
+  "notes": [],
+  "counts": {
+    "added": 1,
+    "removed": 0,
+    "worsened": 0,
+    "improved": 0,
+    "unchanged": 4
+  },
+  "items": [
+    {
+      "edgeKey": {
+        "srcPath": "src/invoice.ts",
+        "dstPath": "src/discount.ts"
+      },
+      "class": "added",
+      "baselineWeight": null,
+      "currentWeight": 1
+    }
+  ]
+}

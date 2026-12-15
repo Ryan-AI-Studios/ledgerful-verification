@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "kind": "verifyHealth",
+  "ok": true,
+  "tools": [
+    {
+      "name": "git",
+      "available": true
+    },
+    {
+      "name": "npm",
+      "available": true
+    }
+  ],
+  "ledger": {
+    "clean": true,
+    "unauditedCount": 0,
+    "stalePending": false,
+    "noImpactReport": false
+  },
+  "runner": {
+    "selected": "cargoTest",
+    "nextestAvailable": false,
+    "preferNextest": false
+  }
+}
