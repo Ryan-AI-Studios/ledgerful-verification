@@ -1,0 +1,56 @@
+name: 0678 published Windows qualification
+on:
+  workflow_dispatch:
+    inputs:
+      workflow_sha:
+        description: Full reviewed proof commit SHA
+        required: true
+        type: string
+      release_run_id:
+        description: Successful official tag-triggered release run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  attestations: read
+jobs:
+  qualification:
+    if: github.repository == 'Ryan-AI-Studios/ledgerful-verification' && github.repository_id == '1493979590' && github.repository_owner_id == '156494218' && github.event.repository.private == false && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/proof/0678-published-windows' && github.run_attempt == 1 && github.workflow_sha == github.sha && inputs.workflow_sha == github.sha
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: proof
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Ryan-AI-Studios/Ledgerful
+          ref: b2ec44c2303ce09ed75536071325e60c42cd7b0c
+          persist-credentials: false
+          path: fixture
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+        with:
+          cosign-release: v3.1.3
+      - name: Verify release and run exact replays
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run_id }}
+          REVIEWED_WORKFLOW_SHA: ${{ inputs.workflow_sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:RUNNER_OS -cne 'Windows' -or $env:RUNNER_ARCH -cne 'X64' -or $env:REVIEWED_WORKFLOW_SHA -cne $env:GITHUB_SHA) { throw 'Wrong execution context' }
+          python proof/qualify.py --fixture "$env:GITHUB_WORKSPACE/fixture" --replay "$env:GITHUB_WORKSPACE/proof/replay.py" --output "$env:RUNNER_TEMP/qualification"
+          if ($LASTEXITCODE -ne 0) { throw 'Qualification failed' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: 0678-published-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/qualification/identity.json
+            ${{ runner.temp }}/qualification/synthetic.log
+            ${{ runner.temp }}/qualification/pinned.log
+            ${{ runner.temp }}/qualification/PASS
+          if-no-files-found: warn
+          retention-days: 30
