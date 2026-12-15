@@ -1,0 +1,115 @@
+name: Generated offline retrieval controls
+
+on:
+  push:
+    branches: [proof/0682-generated-offline-controls]
+
+permissions:
+  contents: read
+
+jobs:
+  generated-offline-controls:
+    if: >-
+      github.repository == 'Ryan-AI-Studios/ledgerful-verification' &&
+      github.repository_id == '1493979590' &&
+      github.event.repository.private == false &&
+      github.event.created == true &&
+      github.event.forced == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13.13'
+      - name: Verify and run the generated controls
+        shell: bash
+        run: |
+          python -B -S - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          import unittest
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          branch = "refs/heads/proof/0682-generated-offline-controls"
+          revision = os.environ["GITHUB_SHA"]
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+          expected = ("0" * 40, revision, branch, True, False, False, 1493979590, False)
+          actual = (event["before"], event["after"], event["ref"], event["created"],
+                    event["forced"], event["deleted"], event["repository"]["id"],
+                    event["repository"]["private"])
+          head = git("rev-parse", "HEAD").decode("ascii").strip()
+          header = git("cat-file", "commit", head).partition(b"\n\n")[0]
+          if (actual != expected or head != revision or b"\nparent " in header
+                  or os.environ["GITHUB_RUN_ATTEMPT"] != "1"):
+              raise SystemExit("Unexpected proof event or commit")
+
+          generated_paths = (
+              "retrieval/__init__.py",
+              "retrieval/estimator.py",
+              "retrieval/replay_keys.py",
+              "retrieval/warm_timing.py",
+              "tests/test_retrieval_composed_replay.py",
+              "tests/test_retrieval_estimator.py",
+              "tests/test_retrieval_replay_keys.py",
+              "tests/test_retrieval_warm_timing.py",
+          )
+          expected_paths = set(generated_paths) | {
+              ".github/workflows/generated-offline-controls.yml", "README.md",
+          }
+          listed_paths = set()
+          for entry in git("ls-tree", "-rz", "HEAD").split(b"\0")[:-1]:
+              metadata, path = entry.split(b"\t", 1)
+              mode, kind, _ = metadata.split()
+              if mode != b"100644" or kind != b"blob":
+                  raise SystemExit("Unexpected proof file type")
+              listed_paths.add(path.decode("ascii"))
+          if listed_paths != expected_paths:
+              raise SystemExit("Unexpected proof file roster")
+
+          manifest = []
+          for path in sorted(generated_paths):
+              source = git("show", f"HEAD:{path}")
+              if Path(path).read_bytes() != source:
+                  raise SystemExit("Checked out test inputs differ from the proof root")
+              manifest.append(f"{hashlib.sha256(source).hexdigest()}  {path}\n")
+
+          if sys.version_info[:3] != (3, 13, 13):
+              raise SystemExit("Unexpected Python version")
+          suite = unittest.defaultTestLoader.discover("tests", pattern="test_retrieval_*.py")
+          expected_tests = 23
+          if suite.countTestCases() != expected_tests:
+              raise SystemExit("Unexpected generated test count")
+          result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+          if (not result.wasSuccessful() or result.testsRun != expected_tests
+                  or result.skipped or result.expectedFailures):
+              raise SystemExit("The generated controls did not all pass")
+
+          receipt = {
+              "schema": "generated-offline-retrieval-controls-v1",
+              "source_files": len(generated_paths),
+              "tests_passed": result.testsRun,
+              "source_manifest_sha256": hashlib.sha256("".join(manifest).encode("ascii")).hexdigest(),
+          }
+          path = Path(os.environ["RUNNER_TEMP"]) / "generated-offline-controls.json"
+          with path.open("x", encoding="utf-8") as output:
+              output.write(json.dumps(receipt, sort_keys=True) + "\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generated-offline-controls-receipt
+          path: ${{ runner.temp }}/generated-offline-controls.json
+          if-no-files-found: error
+          retention-days: 7
