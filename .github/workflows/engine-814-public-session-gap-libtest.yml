@@ -1,0 +1,250 @@
+name: Engine 814 public session-gap libtest proof
+on:
+  workflow_dispatch:
+    inputs:
+      workflow_sha:
+        description: Full SHA of the reviewed verification repository commit
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: engine-814-public-proof
+  cancel-in-progress: false
+jobs:
+  focused-libtest:
+    if: github.repository == 'Ryan-AI-Studios/ledgerful-verification' && github.repository_owner_id == '156494218' && github.event.repository.private == false && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.ref == 'refs/heads/main' && github.workflow_sha == github.sha && inputs.workflow_sha == github.sha
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: windows-2025
+            platform: Windows
+          - image: ubuntu-24.04
+            platform: Linux
+    steps:
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        id: toolchain
+        continue-on-error: true
+        with:
+          toolchain: 1.98.1
+      - name: Bind exact public source and run the three exact session-notice tests
+        id: focused
+        shell: pwsh
+        env:
+          EXPECTED_RUNNER_OS: ${{ matrix.platform }}
+          REVIEWED_WORKFLOW_SHA: ${{ inputs.workflow_sha }}
+          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}
+          CARGO_TERM_COLOR: never
+          LEDGERFUL_SESSION_ID: engine-814-authored-inherited-id
+          LEDGERFUL_NON_INTERACTIVE: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $runtime = Join-Path $env:RUNNER_TEMP 'engine-814-public-proof-runtime'
+          $evidence = Join-Path $env:RUNNER_TEMP 'engine-814-public-proof-evidence'
+          try {
+            New-Item -ItemType Directory -Path $runtime, $evidence | Out-Null
+          } catch {
+            throw 'Public proof scratch unavailable'
+          }
+          $targetDirectory = Join-Path $runtime 'target'
+          $cargoHome = Join-Path $runtime 'cargo-home'
+          $out = Join-Path $runtime 'temporary.stdout'
+          $err = Join-Path $runtime 'temporary.stderr'
+          $terminal = 'runner-context'
+          $harness = $null
+          $parentInputs = $null
+          $remote = 'https://github.com/Ryan-AI-Studios/Ledgerful.git'
+          $branch = 'codex/session-gap-test-isolation'
+          $base = 'eb19152bd5b159de6812a459faf74d1a02c47f2a'
+          $head = '7d1336cb66364d0d6bfd81a43b9dde0c9b2f7fc3'
+          $tree = '3491813375df55e1dc7899556e83fffd77f174e4'
+          $testPath = 'tests/integration/cli_session_notice.rs'
+          $blob = '2d497b5e834a7182fd60ea68c81383b90b378869'
+          $providerUri = 'https://api.github.com/repos/Ryan-AI-Studios/Ledgerful/pulls/814'
+          $headers = @{ Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2026-03-10' }
+
+          function Assert-PublicPR {
+            param($pr)
+            if ($pr.number -ne 814 -or $pr.state -cne 'open' -or $pr.draft -ne $true -or
+                $pr.base.repo.id -ne 1283227332 -or $pr.head.repo.id -ne 1283227332 -or
+                $pr.base.repo.private -ne $false -or $pr.head.repo.private -ne $false -or
+                $pr.base.repo.full_name -cne 'Ryan-AI-Studios/Ledgerful' -or
+                $pr.head.repo.full_name -cne 'Ryan-AI-Studios/Ledgerful' -or
+                $pr.base.ref -cne 'main' -or $pr.base.sha -cne $base -or
+                $pr.head.ref -cne $branch -or $pr.head.sha -cne $head -or
+                $pr.changed_files -ne 1 -or $pr.commits -ne 1) {
+              throw 'Public PR metadata differs from exact approved source'
+            }
+          }
+
+          try {
+            if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:RUNNER_ARCH -cne 'X64' -or
+                $env:RUNNER_OS -cne $env:EXPECTED_RUNNER_OS -or
+                $env:GITHUB_WORKFLOW_SHA -cne $env:GITHUB_SHA -or
+                $env:GITHUB_SHA -cnotmatch '^[a-f0-9]{40}$' -or
+                $env:GITHUB_RUN_ID -cnotmatch '^[0-9]{1,20}$' -or !$env:ImageOS -or !$env:ImageVersion -or
+                $env:REVIEWED_WORKFLOW_SHA -ne $env:GITHUB_SHA -or
+                $env:GITHUB_WORKFLOW_REF -cne "$env:GITHUB_REPOSITORY/.github/workflows/engine-814-public-session-gap-libtest.yml@refs/heads/main") {
+              throw 'Public hosted proof context required'
+            }
+            $terminal = 'toolchain'
+            if ($env:TOOLCHAIN_OUTCOME -cne 'success') { throw 'toolchain' }
+            $terminal = 'source-binding'
+            $git = (Get-Command git -CommandType Application -ErrorAction Stop | Select-Object -First 1).Path
+            if (![IO.Path]::IsPathFullyQualified($git)) { throw 'Native Git path is absent' }
+            $env:GIT_CONFIG_GLOBAL = if ($IsWindows) { 'NUL' } else { '/dev/null' }
+            $env:GIT_CONFIG_NOSYSTEM = '1'
+            $env:GIT_CONFIG_COUNT = '0'
+            $env:GIT_TERMINAL_PROMPT = '0'
+            $env:GCM_INTERACTIVE = 'Never'
+            Remove-Item -LiteralPath 'Env:GH_TOKEN', 'Env:GITHUB_TOKEN', 'Env:CARGO_REGISTRY_TOKEN',
+              'Env:CARGO_REGISTRIES_CRATES_IO_TOKEN' -ErrorAction SilentlyContinue
+            $source = Join-Path $runtime 'source'
+            New-Item -ItemType Directory -Path $source, $targetDirectory, $cargoHome | Out-Null
+
+            function Invoke-ProofGit {
+              param([string[]] $GitArguments)
+              $lines = @(& $git -C $source -c credential.helper= -c core.autocrlf=false -c core.eol=lf -c http.followRedirects=false @GitArguments 2>$null)
+              $nativeExit = $global:LASTEXITCODE
+              if ($null -eq $nativeExit -or $nativeExit -ne 0) { throw "Fixed public source Git step failed ($($GitArguments[0]))" }
+              return $lines
+            }
+
+            function Assert-One {
+              param([object[]] $Lines, [string] $Expected)
+              if ($Lines.Count -ne 1 -or $Lines[0] -cne $Expected) { throw 'Exact Git source observation differs' }
+            }
+
+            $terminal = 'source-metadata-unavailable'
+            $pr = Invoke-RestMethod -Uri $providerUri -Headers $headers -TimeoutSec 30 -MaximumRedirection 0
+            $terminal = 'source-metadata-mismatch'
+            Assert-PublicPR $pr
+            $terminal = 'source-binding'
+            $null = Invoke-ProofGit -GitArguments @('init', '--quiet', '--object-format=sha1')
+            $null = Invoke-ProofGit -GitArguments @('fetch','--quiet','--no-tags','--depth=2',$remote,"refs/heads/$branch")
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse','--verify','FETCH_HEAD')) $head
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-list','--parents','-n','1',$head)) "$head $base"
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse',"${head}^{tree}")) $tree
+            Assert-One @(Invoke-ProofGit -GitArguments @('diff','--name-only','--no-ext-diff','--no-renames',$base,$head,'--')) $testPath
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse',"${head}:$testPath")) $blob
+            $null = Invoke-ProofGit -GitArguments @('checkout','--quiet','--detach',$head)
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse','--verify','HEAD')) $head
+            Assert-One @(Invoke-ProofGit -GitArguments @('hash-object','--no-filters','--',$testPath)) $blob
+            if (@(Invoke-ProofGit -GitArguments @('status','--porcelain=v1','--untracked-files=all')).Count -ne 0) {
+              throw 'Initial public source checkout is dirty'
+            }
+            $terminal = 'source-metadata-unavailable'
+            $pr = Invoke-RestMethod -Uri $providerUri -Headers $headers -TimeoutSec 30 -MaximumRedirection 0
+            $terminal = 'source-metadata-mismatch'
+            Assert-PublicPR $pr
+            $terminal = 'source-binding'
+
+            $terminal = 'toolchain'
+            $cargoApp = Get-Command cargo -CommandType Application -ErrorAction Stop | Select-Object -First 1
+            if (![IO.Path]::IsPathFullyQualified($cargoApp.Path)) { throw 'Native Cargo path is absent' }
+            $cargo = $cargoApp.Path
+            $version = @(& $cargo '+1.98.1' '--version' 2>$null)
+            if ($LASTEXITCODE -ne 0 -or $version.Count -ne 1 -or $version[0] -cnotmatch '^cargo 1\.98\.1 \(') {
+              throw 'Exact proof Cargo release required'
+            }
+            $wanted = @('cli_session_notice::session_notice_not_written_by_session',
+                        'cli_session_notice::session_notice_not_written_by_doctor',
+                        'cli_session_notice::session_human_does_not_write_cookie_when_gaps')
+            $testArgs = @('+1.98.1','test','--locked','--package','ledgerful','--test','integration',
+                          '--all-features','--','--exact','--test-threads=2') + $wanted
+            $env:CARGO_HOME = $cargoHome
+            $env:CARGO_TARGET_DIR = $targetDirectory
+            Push-Location -LiteralPath $source
+            try {
+              $terminal = 'synthetic-input'
+              $parentInputs = [ordered]@{
+                LEDGERFUL_SESSION_ID = $env:LEDGERFUL_SESSION_ID
+                LEDGERFUL_NON_INTERACTIVE = $env:LEDGERFUL_NON_INTERACTIVE
+              }
+              if ($parentInputs.LEDGERFUL_SESSION_ID -cne 'engine-814-authored-inherited-id' -or
+                  $parentInputs.LEDGERFUL_NON_INTERACTIVE -cne '1') {
+                throw 'Fixed authored parent environment required'
+              }
+              $terminal = 'cargo-exit'
+              & $cargo @testArgs 1> $out 2> $err
+              $cargoExit = $global:LASTEXITCODE
+            } finally {
+              Pop-Location
+            }
+            if ($null -eq $cargoExit -or $cargoExit -ne 0) { throw 'cargo-exit' }
+            $terminal = 'stream-bounds'
+            $bytesOut = (Get-Item -LiteralPath $out).Length
+            $bytesErr = (Get-Item -LiteralPath $err).Length
+            if ($bytesOut -gt 2MB -or $bytesErr -gt 8MB) { throw 'Proof stream exceeds retained evidence limit' }
+            $terminal = 'harness-output'
+            $rows = @([IO.File]::ReadLines($out) | Where-Object { $_ -cmatch '^test \S+ \.\.\. ' })
+            $running = @([IO.File]::ReadLines($out) | Where-Object { $_ -cmatch '^running [0-9]+ tests?$' })
+            $footer = @([IO.File]::ReadLines($out) | Where-Object { $_ -cmatch '^test result: ' })
+            if ($rows.Count -ne 3 -or $running.Count -ne 1 -or $running[0] -cne 'running 3 tests' -or
+                $footer.Count -ne 1 -or
+                $footer[0] -cnotmatch '^test result: ok\. 3 passed; 0 failed; 0 ignored; 0 measured; [0-9]{1,10} filtered out; finished in [0-9]{1,10}\.[0-9]{1,6}s$') {
+              throw 'harness'
+            }
+            $allowlisted = @(foreach ($name in $wanted) {
+              $line = "test $name ... ok"
+              if (@($rows | Where-Object { $_ -ceq $line }).Count -ne 1) { throw 'case' }
+              $line
+            })
+            $terminal = 'source-readback'
+            Assert-One @(Invoke-ProofGit -GitArguments @('rev-parse','--verify','HEAD')) $head
+            if (@(Invoke-ProofGit -GitArguments @('status','--porcelain=v1','--untracked-files=all')).Count -ne 0) {
+              throw 'dirty-after'
+            }
+            $harness = [ordered]@{ banner = 'running 3 tests'; rows = $allowlisted; footer = $footer[0] }
+            $terminal = 'passed'
+          } catch {
+            # Report the fixed stage only, never an exception or native stream.
+            $harness = $null
+          } finally {
+            try {
+              foreach ($path in @($out, $err)) {
+                if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -ErrorAction Stop }
+              }
+            } catch {
+              $terminal = 'capture-cleanup'
+              $harness = $null
+            }
+          }
+          $receipt = [ordered]@{
+            schema = 'ledgerful-engine-814-public-session-gap-v1'
+            result = if ($terminal -ceq 'passed') { 'PASS' } else { 'STOP' }
+            terminal = $terminal
+            source = [ordered]@{ repository = 'Ryan-AI-Studios/Ledgerful'; pr = 814; branch = $branch
+              head = $head; base = $base; tree = $tree; path = $testPath; blob = $blob }
+            proof = [ordered]@{ repository = $env:GITHUB_REPOSITORY; ref = 'refs/heads/main'
+              workflow = '.github/workflows/engine-814-public-session-gap-libtest.yml'
+              platform = $env:EXPECTED_RUNNER_OS
+              run_id = if ($env:GITHUB_RUN_ID -cmatch '^[0-9]{1,20}$') { $env:GITHUB_RUN_ID } else { $null }
+              workflow_sha = if ($env:GITHUB_SHA -cmatch '^[a-f0-9]{40}$') { $env:GITHUB_SHA } else { $null }
+              attempt = 1 }
+          }
+          if ($terminal -ceq 'passed') {
+            $receipt['cargo_argv'] = $testArgs
+            $receipt['harness_parent_environment'] = $parentInputs
+            $receipt['harness'] = $harness
+          }
+          $receiptPath = Join-Path $evidence 'receipt.json'
+          try {
+            $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $receiptPath -Encoding utf8NoBOM
+            $size = (Get-Item -LiteralPath $receiptPath).Length
+            if ($size -le 0 -or $size -gt 16KB) { throw 'receipt-size' }
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'evidence_ready=true' -Encoding utf8NoBOM
+          } catch {
+            throw 'Public proof receipt unavailable'
+          }
+          if ($receipt.result -cne 'PASS') { throw 'Public proof stopped; see enumerated receipt' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && steps.focused.outputs.evidence_ready == 'true'
+        with:
+          name: engine-814-public-session-gap-libtest-${{ matrix.platform }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/engine-814-public-proof-evidence/receipt.json
+          if-no-files-found: error
+          retention-days: 7

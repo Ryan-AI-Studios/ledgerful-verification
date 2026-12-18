@@ -1,0 +1,14 @@
+[Search Mode: Hybrid]
+
+Hybrid Search Results (BM25 + Regex):
+[Regex] src/discount.ts:1 [score: 24.37] export function discountFor(amountCents: number, percent: number): number {
+  if (percent <= 0) return 0;
+  return Math.round((amountCents * percent
+[Regex] src/invoice.ts:2 [score: 15.00] import { discountFor } from "./discount.ts";
+[Regex] src/invoice.ts:25 [score: 15.00] const discount = discountFor(net, discountPercent);
+[BM25] src/invoice.ts:1 [score: 7.36] import { taxFor } from "./tax.ts";
+import { discountFor } from "./discount.ts";
+
+export interface Line {
+  unitCents: number;
+  quantity: number

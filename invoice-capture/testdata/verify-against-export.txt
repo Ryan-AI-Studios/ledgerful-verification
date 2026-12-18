@@ -1,0 +1,1 @@
+Chain verified: 2 linked entries from genesis 2026-12-15T16:05:44.872998310+00:00 to head 6d9e67e21b1e351c472ed8ae1b5e066960be7003158f38b60bdb7b496d92222b.

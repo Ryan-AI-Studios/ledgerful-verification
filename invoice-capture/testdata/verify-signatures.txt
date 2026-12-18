@@ -1,0 +1,4 @@
+Verifying signatures for 2 ledger entries (require_signing=false, min_sig_version=2)...
+
+Signature verification summary: 2 valid, 0 invalid, 0 skipped, 0 federated-skip.
+All signature validations passed successfully!

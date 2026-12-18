@@ -1,0 +1,3 @@
+tx_id,category,entity,change_type,summary,reason,committed_at,signed,signature,observed,prev_hash
+f73b662a-82a6-4f83-8ef1-0660e63a3a2b,CHORE,ledgerful/gate-mode,Modify,Gate mode initialized to observe,Initial mode set by ledgerful init,2026-12-15T16:05:44.872998310+00:00,yes,e8e16bcd471848598b157d518894838283d64aac9a4664de31a193d76067a644e60a3784b6025730f996b915cf6596e071aad237ec2e8865d572e12072cce406,,
+0fc5cbed-6834-4726-b7a8-24933fb21beb,CHORE,src/invoice.ts (+1 more),Modify,Apply invoice discount in total,Apply invoice discount in total,2026-12-15T16:06:14.626038251+00:00,yes,7fc13674ab8b4bef535e944f06e0ebc0481dba0d0c720ae077041f3072a727263bdd6dccdc4f214cdc5dc0687497a0f79d3cd6bc8801de573cd346048c297401,,f37cd7a84cc5d50444e9b965984fff51a85c6ea3d33fe3e45d2f355535884151

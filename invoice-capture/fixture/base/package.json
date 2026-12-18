@@ -1,0 +1,11 @@
+{
+  "name": "invoice-service",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --check src/tax.ts && node --check src/discount.ts && node --check src/invoice.ts && node --check src/report.ts && node --check src/server.ts",
+    "test": "node --test tests/invoice.test.ts",
+    "test:ci": "node --test tests/invoice.test.ts"
+  }
+}

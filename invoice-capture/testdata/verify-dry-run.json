@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "kind": "verifyDryRun",
+  "scopeRequested": "full",
+  "scopeExecuted": "full",
+  "refused": false,
+  "executed": false,
+  "gitAvailable": true,
+  "cleanTree": true,
+  "predictionSkipped": true,
+  "steps": [
+    {
+      "name": "git diff --cached",
+      "command": "git diff --cached --check",
+      "status": "planned",
+      "timeoutSecs": 400,
+      "budgetSource": "auto"
+    },
+    {
+      "name": "git diff --check",
+      "command": "git diff --check",
+      "status": "planned",
+      "timeoutSecs": 400,
+      "budgetSource": "auto"
+    },
+    {
+      "name": "npm run build",
+      "command": "npm run build",
+      "status": "planned",
+      "timeoutSecs": 400,
+      "budgetSource": "auto"
+    },
+    {
+      "name": "npm run test:ci",
+      "command": "npm run test:ci",
+      "status": "planned",
+      "timeoutSecs": 400,
+      "budgetSource": "auto"
+    }
+  ],
+  "executionAssurance": {
+    "schemaVersion": 1,
+    "planSource": "auto-policy",
+    "execution": "planned",
+    "plannedSteps": 4,
+    "recordedSteps": 0,
+    "passedSteps": 0,
+    "failedSteps": 0,
+    "testCommandEvidence": "not-invoked",
+    "testCasesRun": null,
+    "testCaseCountStatus": "unavailable",
+    "selectionCompleteness": "not-established",
+    "exclusionsStatus": "not-inventoried",
+    "limitationCodes": [
+      "affected-tests-not-proven-complete",
+      "case-counts-not-collected",
+      "commands-not-executed",
+      "exclusions-not-inventoried"
+    ]
+  },
+  "selectionEvidence": {
+    "schemaVersion": 1,
+    "basis": "full-requested",
+    "prediction": {
+      "state": "skipped",
+      "warningCount": 0
+    },
+    "steps": [
+      {
+        "index": 0,
+        "command": "git diff --cached --check",
+        "kind": "non-test",
+        "state": "planned"
+      },
+      {
+        "index": 1,
+        "command": "git diff --check",
+        "kind": "non-test",
+        "state": "planned"
+      },
+      {
+        "index": 2,
+        "command": "npm run build",
+        "kind": "unknown",
+        "state": "planned"
+      },
+      {
+        "index": 3,
+        "command": "npm run test:ci",
+        "kind": "unknown",
+        "state": "planned"
+      }
+    ],
+    "omissions": [
+      {
+        "code": "no-test-command-planned"
+      }
+    ],
+    "limitationCodes": [
+      "impact-freshness-not-evaluated",
+      "prediction-not-run",
+      "selection-soundness-not-established"
+    ]
+  },
+  "changeEvidenceCapture": {
+    "status": "recorded",
+    "schemaVersion": 1,
+    "attemptId": "1acb0593-e8f8-4dbd-8db5-47cee051ce38",
+    "attemptKind": "dry-run"
+  }
+}

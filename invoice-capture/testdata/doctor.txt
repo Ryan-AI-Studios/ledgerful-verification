@@ -1,0 +1,33 @@
+✓ Doctor: ready for publish env · 1 optional
+  (Ready means zero block findings. Not required for ready: chain, full tests, signer trust)
+
+Ledgerful Doctor - Environment Health Check
+==================================================
+Environment:         Wsl
+Active Shell:        Bash
+LEDGERFUL_PLATFORM:  os=linux, arch=x86_64, family=unix, target_triple=x86_64-unknown-linux-gnu
+
+Tools:
+  git                Found (/usr/bin/git)
+  gemini CLI         Found (/usr/bin/gemini)
+
+Current Path:        /tmp/invoice-service
+Path Type:           Native
+Work root:           /tmp/invoice-service
+State dir:           /tmp/invoice-service/.ledgerful
+
+Active Ask Backend:  Local (127.0.0.1)
+Native Graph:        Ready (CozoDB active, 28 nodes, 25 edges)
+
+Index Health:
+  • Gate mode: observe (matches ledger history)
+  • Search index: OK (8 documents)
+  • Graph state: Current
+  • Impact report: Current (Clean tree)
+
+── Optional Accelerators ──────────────────────
+Embedding Model:     unreachable (Model network access is disabled by LEDGERFUL_NO_NETWORK.)
+Completion Model:    Not configured
+
+6 hygiene finding(s) collapsed (1 optional warning) — run doctor --full
+GPU VRAM:            n/a (Windows-only monitoring)

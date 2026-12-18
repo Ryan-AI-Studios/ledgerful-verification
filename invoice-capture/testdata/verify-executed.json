@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "scopeRequested": "full",
+  "scopeExecuted": "full",
+  "steps": [
+    {
+      "name": "git diff --cached",
+      "command": "git diff --cached --check",
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 5
+    },
+    {
+      "name": "git diff --check",
+      "command": "git diff --check",
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 6
+    },
+    {
+      "name": "npm run build",
+      "command": "npm run build",
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 276
+    },
+    {
+      "name": "npm run test:ci",
+      "command": "npm run test:ci",
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 278
+    }
+  ],
+  "timestamp": "2026-12-15T16:07:30.130881855+00:00",
+  "executionAssurance": {
+    "schemaVersion": 1,
+    "planSource": "auto-policy",
+    "execution": "results-recorded",
+    "plannedSteps": 4,
+    "recordedSteps": 4,
+    "passedSteps": 4,
+    "failedSteps": 0,
+    "testCommandEvidence": "unknown",
+    "testCasesRun": null,
+    "testCaseCountStatus": "unavailable",
+    "selectionCompleteness": "not-established",
+    "exclusionsStatus": "not-inventoried",
+    "limitationCodes": [
+      "affected-tests-not-proven-complete",
+      "case-counts-not-collected",
+      "exclusions-not-inventoried",
+      "unknown-command-semantics"
+    ]
+  },
+  "selectionEvidence": {
+    "schemaVersion": 1,
+    "basis": "full-requested",
+    "prediction": {
+      "state": "ran",
+      "warningCount": 1,
+      "impactFreshness": {
+        "id": "impact",
+        "status": "available",
+        "source": "impactCache",
+        "reason": "latest-impact.json matches live HEAD"
+      }
+    },
+    "steps": [
+      {
+        "index": 0,
+        "command": "git diff --cached --check",
+        "kind": "non-test",
+        "state": "passed"
+      },
+      {
+        "index": 1,
+        "command": "git diff --check",
+        "kind": "non-test",
+        "state": "passed"
+      },
+      {
+        "index": 2,
+        "command": "npm run build",
+        "kind": "unknown",
+        "state": "passed"
+      },
+      {
+        "index": 3,
+        "command": "npm run test:ci",
+        "kind": "unknown",
+        "state": "passed"
+      }
+    ],
+    "omissions": [
+      {
+        "code": "no-test-command-planned"
+      }
+    ],
+    "limitationCodes": [
+      "prediction-warnings-present",
+      "selection-soundness-not-established"
+    ]
+  },
+  "changeEvidenceCapture": {
+    "status": "recorded",
+    "schemaVersion": 1,
+    "attemptId": "b55a7932-378e-4b5f-8f4f-14449515ea2b",
+    "attemptKind": "executed",
+    "runId": 1
+  }
+}
