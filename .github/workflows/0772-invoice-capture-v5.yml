@@ -1,9 +1,9 @@
-name: Ledgerful 0772 released invoice capture v4
+name: Ledgerful 0772 released invoice capture v5
 
 on:
   push:
     branches:
-      - 'proof/0772-invoice-capture-v4'
+      - 'proof/0772-invoice-capture-v5'
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
           && toJSON(github.event.repository.id) == '1493979590'
           && toJSON(github.event.repository.private) == 'false'
           && github.event_name == 'push'
-          && github.ref == 'refs/heads/proof/0772-invoice-capture-v4'
+          && github.ref == 'refs/heads/proof/0772-invoice-capture-v5'
           && github.event.ref == github.ref
           && github.event.after == github.sha
           && toJSON(github.event.created) == 'true'

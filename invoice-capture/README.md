@@ -10,7 +10,7 @@ and file digests are pinned in [fixture/pins.json](fixture/pins.json). The run
 checks every fixture file hash before building the history and checks the exact
 parent and child commit and tree ids after building them.
 
-The job runs only on a first push to the `proof/0772-invoice-capture-v4` branch
+The job runs only on a first push to the `proof/0772-invoice-capture-v5` branch
 of `Ryan-AI-Studios/ledgerful-verification`. It downloads the official release
 archive and sidecar, verifies both pinned SHA-256 values, extracts the pinned
 `ledgerful` executable, and checks its SHA-256 digest. No Rust toolchain or

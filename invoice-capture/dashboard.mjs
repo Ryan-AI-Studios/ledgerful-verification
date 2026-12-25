@@ -69,7 +69,8 @@ async function frameChangesViewport(page, main, panel, warn) {
         tag: usesElementScroller ? scroller.tagName.toLowerCase() : null,
         id: usesElementScroller ? (scroller.id || null) : null,
       };
-    }, 0.6);
+    // Near the top: the list above grows with the time range (90 days: 15 rows).
+    }, 0.12);
     await page.waitForTimeout(150);
   } catch (error) {
     warn('screenshot_framing:changes:scroll_failed');
@@ -554,7 +555,7 @@ export async function captureDashboard({
       expectedRowVisible: await row.isVisible().catch(() => false),
     });
 
-    // a. 1440x900 viewport showing the Changes table and the top of the evidence panel.
+    // a. 1440x900 viewport showing the end of the Changes table and the evidence panel.
     const framing = await frameChangesViewport(page, main, panel, warn);
     diagnose('framing', framing);
     await page.waitForTimeout(150);

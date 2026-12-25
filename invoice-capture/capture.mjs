@@ -26,7 +26,7 @@ const release = {
   executableSha256: 'edcd76c28230fde18140ab7f815e179c27667b8677e169c482f6bed2ad769611',
 };
 const proofRepo = 'Ryan-AI-Studios/ledgerful-verification';
-const proofRef = 'refs/heads/proof/0772-invoice-capture-v4';
+const proofRef = 'refs/heads/proof/0772-invoice-capture-v5';
 const origin = 'http://127.0.0.1:52001';
 const baselineName = 'invoice-parent';
 const workRoot = '/tmp/invoice-service';
