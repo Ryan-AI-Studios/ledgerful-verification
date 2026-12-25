@@ -17,16 +17,16 @@ import {
 } from './lib.mjs';
 
 const release = {
-  tag: 'v0.2.25',
-  commit: 'f9ae8007a75681b1c7e32e1ba68f944c8e7cb939',
-  frontend: '92714f21d1372060db691f65e1068a6096aae302',
+  tag: 'v0.2.26',
+  commit: '755abb2b9a4095df2442a80b84838f1345064c6b',
+  frontend: '89cdc1817bd1b27e45229fd26256da6742ed0e93',
   archive: 'ledgerful-x86_64-unknown-linux-gnu.tar.gz',
-  archiveSha256: '5bbcf88be828f307d8fbfb0b1e88ef0da5ec90185f2aee1e4012d7def342f76e',
-  sidecarSha256: 'c6785835cc051e73ab38db6ee842954d5ac7f706a544cacd4e6d9e13c55697df',
-  executableSha256: '1ddb77520ef67c5ce7477cf8a46eaa2989c0d129330f074cbbbe920eeed20b70',
+  archiveSha256: '215445978824f1a56a68de7128afd513a2e593e7e743174b8e6dd2429ffb47b5',
+  sidecarSha256: '1c3cc298d169393af32f578ee89ad168edf583239ff4a643f57ae31ce94d42e4',
+  executableSha256: 'edcd76c28230fde18140ab7f815e179c27667b8677e169c482f6bed2ad769611',
 };
 const proofRepo = 'Ryan-AI-Studios/ledgerful-verification';
-const proofRef = 'refs/heads/proof/0664-invoice-capture-v3';
+const proofRef = 'refs/heads/proof/0772-invoice-capture-v4';
 const origin = 'http://127.0.0.1:52001';
 const baselineName = 'invoice-parent';
 const workRoot = '/tmp/invoice-service';

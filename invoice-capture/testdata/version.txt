@@ -1,1 +1,1 @@
-ledgerful 0.2.25 (f9ae8007a756)
+ledgerful 0.2.26 (755abb2b9a40)
