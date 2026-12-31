@@ -1,0 +1,45 @@
+name: Ledgerful 0887 demo capture
+on:
+  push:
+    branches:
+      - 'proof/0887-demo-capture-**'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: ${{ github.repository == 'Ryan-AI-Studios/ledgerful-verification' && github.event_name == 'push' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      TAG: v0.2.27
+      ARCHIVE_SHA256: 3a9cafcefe0add8352a458d997fb5650ab33e44849f2a6c52b01968d7d6d9f88
+      EXTRA: --keep-going
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Download the published program and check it
+        run: |
+          mkdir -p /tmp/bin && cd /tmp/bin
+          curl -fsSL --proto '=https' -o a.tar.gz "https://github.com/Ryan-AI-Studios/Ledgerful/releases/download/$TAG/ledgerful-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$ARCHIVE_SHA256  a.tar.gz" | sha256sum -c -
+          tar -xzf a.tar.gz && find . -name ledgerful -type f -exec mv {} /tmp/bin/ledgerful \; && chmod +x ledgerful && sha256sum ledgerful
+      - name: Make the sample project and capture every step
+        run: python3 demo-capture/capture.py --exe /tmp/bin/ledgerful --out /tmp/demo $EXTRA
+      - name: Keep the captures (never the home folder, which holds the throwaway keys)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-capture
+          path: |
+            /tmp/demo/captures
+            /tmp/demo/captures.json
+            /tmp/demo/graph.html
+            /tmp/demo/evidence.zip
+            /tmp/demo/public-bundle
+            /tmp/demo/mcp-requests.jsonl
+          retention-days: 30
