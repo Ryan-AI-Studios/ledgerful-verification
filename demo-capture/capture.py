@@ -28,7 +28,7 @@ class Run:
         for d in (self.project, self.captures, home / "config"):
             d.mkdir(parents=True)
         env = {k: v for k, v in os.environ.items()
-               if not k.upper().startswith(("LEDGERFUL", "GIT_", "GEMINI", "OLLAMA", "OPENROUTER", "OPENAI"))}
+               if not k.upper().startswith(("LEDGERFUL", "GIT_", "XDG_", "GEMINI", "OLLAMA", "OPENROUTER", "OPENAI"))}
         env.update(HOME=str(home), USERPROFILE=str(home), LEDGERFUL_CONFIG_HOME=str(home / "config"),
                    LEDGERFUL_NON_INTERACTIVE="1", LEDGERFUL_NO_NETWORK="1", NO_COLOR="1",
                    GIT_AUTHOR_NAME=AUTHOR[0], GIT_AUTHOR_EMAIL=AUTHOR[1],
