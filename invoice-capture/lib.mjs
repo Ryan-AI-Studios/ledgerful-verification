@@ -1,6 +1,6 @@
 import { inflateRawSync } from 'node:zlib';
 
-export const EXPECTED_VERSION = 'ledgerful 0.2.27 (8f1ddadeb2af)';
+export const EXPECTED_VERSION = 'ledgerful 0.2.28 (ec19a6b4d1dd)';
 
 /** Remove ANSI escape sequences while leaving every other character untouched. */
 export function stripAnsi(text) {

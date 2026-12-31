@@ -1,6 +1,6 @@
 # Hosted invoice-service capture v2
 
-This workflow records how the published Ledgerful v0.2.27 Linux executable
+This workflow records how the published Ledgerful v0.2.28 Linux executable
 behaves on **`invoice-service`**, a small, synthetic, dependency-free TypeScript
 project written only for this proof. It is not a real product repository and its
 history is generated deterministically inside the run: fixed author, fixed
@@ -10,7 +10,7 @@ and file digests are pinned in [fixture/pins.json](fixture/pins.json). The run
 checks every fixture file hash before building the history and checks the exact
 parent and child commit and tree ids after building them.
 
-The job runs only on a first push to the `proof/0843-invoice-capture-v6` branch
+The job runs only on a first push to the `proof/0869-invoice-capture-v7` branch
 of `Ryan-AI-Studios/ledgerful-verification`. It downloads the official release
 archive and sidecar, verifies both pinned SHA-256 values, extracts the pinned
 `ledgerful` executable, and checks its SHA-256 digest. No Rust toolchain or
