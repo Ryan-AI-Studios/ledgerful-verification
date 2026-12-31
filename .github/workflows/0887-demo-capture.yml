@@ -30,6 +30,13 @@ jobs:
           tar -xzf a.tar.gz && find . -name ledgerful -type f -exec mv {} /tmp/bin/ledgerful \; && chmod +x ledgerful && sha256sum ledgerful
       - name: Make the sample project and capture every step
         run: python3 demo-capture/capture.py --exe /tmp/bin/ledgerful --out /tmp/demo $EXTRA
+      - name: Take pictures of the local dashboard
+        if: ${{ always() }}
+        working-directory: demo-capture
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps chromium
+          node dashboard.mjs /tmp/bin/ledgerful /tmp/demo
       - name: Keep the captures (never the home folder, which holds the throwaway keys)
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -39,6 +46,8 @@ jobs:
             /tmp/demo/captures
             /tmp/demo/captures.json
             /tmp/demo/graph.html
+            /tmp/demo/dashboard
+            /tmp/demo/dashboard.json
             /tmp/demo/evidence.zip
             /tmp/demo/public-bundle
             /tmp/demo/mcp-requests.jsonl
