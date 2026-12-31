@@ -22,7 +22,7 @@ def fail(msg):
 class Run:
     def __init__(self, exe, out, keep_going):
         self.exe, self.out, self.keep_going = exe, out, keep_going
-        self.project, self.captures = out / "project", out / "captures"
+        self.project, self.captures = out / "shop", out / "captures"
         self.records, self.unexpected = [], []
         home = out / "home"
         for d in (self.project, self.captures, home / "config"):
@@ -31,6 +31,7 @@ class Run:
                if not k.upper().startswith(("LEDGERFUL", "GIT_", "XDG_", "GEMINI", "OLLAMA", "OPENROUTER", "OPENAI"))}
         env.update(HOME=str(home), USERPROFILE=str(home), LEDGERFUL_CONFIG_HOME=str(home / "config"),
                    LEDGERFUL_NON_INTERACTIVE="1", LEDGERFUL_NO_NETWORK="1", NO_COLOR="1",
+                   LEDGERFUL_TABLE_STYLE="ascii",  # else Linux prints icons of a special font
                    GIT_AUTHOR_NAME=AUTHOR[0], GIT_AUTHOR_EMAIL=AUTHOR[1],
                    GIT_COMMITTER_NAME=AUTHOR[0], GIT_COMMITTER_EMAIL=AUTHOR[1])
         # The git hooks call `ledgerful` by name: the program under test must come first.
@@ -277,6 +278,15 @@ def steps(r, files):
     r.step("timings", [L, "timings", "--top", "5"])
     r.step("sync-status", [L, "sync", "status"])
     r.step("configure", [L, "configure"])
+
+    # The dashboard shows the last saved report: leave a clean, committed project behind.
+    r.git("add", "-A")
+    if r.git("status", "--porcelain"):
+        r.git("commit", "-q", "-m", "Keep the exported decision")
+    for args in (["index", "--full"], ["scan", "--impact"], ["verify", "--scope", "full"], ["doctor"]):
+        p = r.raw([str(r.exe), *args])
+        if p.returncode:
+            fail("%s before the pictures exited %d" % (" ".join(args), p.returncode))
 
 
 def check_no_keys(r):

@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const [exe, out] = process.argv.slice(2).map((p) => resolve(p));
-const project = join(out, 'project');
+const project = join(out, 'shop');
 const origin = 'http://127.0.0.1:52001';
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) =>
   !/^(LEDGERFUL|GIT_|XDG_|GEMINI|OLLAMA|OPENROUTER|OPENAI)/i.test(k)));
